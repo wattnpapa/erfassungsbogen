@@ -2,6 +2,8 @@
 
 # Erfassungsbogen
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-wattnpapa-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/wattnpapa)
+
 Der digitale Einheiten-Erfassungsbogen — ein kostenloses Online-Tool für alle
 BOS-Einheiten und Hilfsorganisationen: THW, Feuerwehr, Polizei, DRK/JUH/MHD/ASB,
 DLRG, Bundeswehr und den Katastrophenschutz. Die Software für die digitale
