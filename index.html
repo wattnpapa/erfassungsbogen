@@ -2795,6 +2795,17 @@
     footer.seite .fuss-gruppe button.link.gefahr { text-decoration-color: var(--alarm); }
     @media (hover: hover) { footer.seite .fuss-gruppe button.link.gefahr:hover { color: var(--alarm); } }
     .fuss-marke { margin: 0; color: var(--text-2); }
+    /* Unterstützer-Badge in den Markenfarben von Buy Me a Coffee (Gelb/Schwarz), in hell und dunkel gleich.
+       Kein Fremdbild (CSP, keine Verbindung beim Anzeigen), Tippziel 44 px. */
+    footer.seite .kaffee-badge {
+      display: inline-flex; align-items: center; gap: var(--r-1); vertical-align: middle;
+      min-height: calc(var(--ziel-basis) + var(--ziel)); padding: 0 var(--r-2) 0 calc(var(--r-2) - 0.1rem);
+      margin-inline-start: var(--r-1);
+      background: #ffdd00; color: #000; border: 1px solid #000; border-radius: 999px;
+      font-size: var(--t-s); font-weight: 600; text-decoration: none; white-space: nowrap;
+    }
+    @media (hover: hover) { footer.seite .kaffee-badge:hover { background: #ffe94d; color: #000; } }
+    footer.seite .kaffee-badge:focus-visible { outline: var(--fokus) solid var(--akzent); outline-offset: 2px; }
     .fuss-offline { margin: 0 0 var(--r-2); color: var(--text-2); font-size: var(--t-xs); }
     /* Startseite: dünner Fortschrittsbalken des Offline-Vorrats zwischen Kopf und erstem Absatz. Die negative
        Außenkante hebt seine Höhe auf, Erscheinen und Verschwinden verschieben nichts. */

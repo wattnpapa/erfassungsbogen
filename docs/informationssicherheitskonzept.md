@@ -1,7 +1,7 @@
 # Informationssicherheitskonzept
 
 **Digitaler Einheiten-Erfassungsbogen — Vorlage/Entwurf**
-Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-11-27 — Version 0.1 (Entwurf)
+Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-12-03 — Version 0.1 (Entwurf)
 
 > Diese Markdown-Fassung ist die gepflegte Fassung (ursprünglich aus
 > `ISK-Erfassungsbogen.docx`). Der Text beschreibt den Stand des Repositorys zum
@@ -178,7 +178,9 @@ Host steht nicht in `connect-src` der ausgelieferten Policy (siehe 5.6).
 Verweise sind keine Verbindungen der App: Die Startseite und der Übergabe-Dialog
 verlinken auf die Meldekopf-App (`https://meldekopf.erfassungsbogen.app/`,
 „An Meldekopf-App geben" mit dem signierten Bogen im Fragment), die Fußzeile auf
-Themenseiten, GitHub und verwandte Werkzeuge. Erst das Antippen öffnet die
+Themenseiten, GitHub, verwandte Werkzeuge und die Unterstützerseite
+`https://buymeacoffee.com/wattnpapa` (Badge ohne Fremdbild, gezeichnet aus
+CSS und Inline-SVG). Erst das Antippen öffnet die
 Adresse im Browser. Die installierten Apps tragen den Erklärfilm nicht mit und
 verlinken auf die Website.
 
