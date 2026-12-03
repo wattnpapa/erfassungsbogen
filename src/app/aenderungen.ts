@@ -22,7 +22,7 @@ export interface Aenderung {
  */
 export const MONATE: Readonly<Record<string, string>> = {
   "2026-12":
-    "In der Fußzeile steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann.",
+    "In der Fußzeile steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -40,6 +40,7 @@ export const AENDERUNGEN: readonly Aenderung[] = [
     datum: "2026-12-03",
     punkte: [
       "In der Fußzeile neben dem Namen des Autors steht jetzt ein gelber „Buy me a coffee“-Knopf. Er öffnet buymeacoffee.com erst beim Antippen; vorher lädt die App von dort nichts.",
+      "In der Fußzeile stehen „Namen verbergen“ und die Sperre für Bildschirmfotos wieder als lesbare Zeile mit Erklärung darunter. Vorher brach die Beschriftung neben dem Kästchen Buchstabe für Buchstabe um.",
     ],
   },
   {

@@ -6178,7 +6178,16 @@
     .namen-verbergen textarea[data-personname="1"]:not(:focus) {
       background-size: calc(100% - 1.2em) calc(100% - 1.2em) !important;
     }
-    .namen-verbergen-schalter .hinweis, .bildschirm-datenschutz .hinweis { display: block; }
+    /* Beschriftung und Erklärung bilden einen Textblock neben dem Kästchen.
+       Als lose Flex-Kinder des Labels standen sie sonst als drei schmale
+       Spalten nebeneinander und brachen in der Fußzeile mitten im Wort um. */
+    .schalter-text { display: flex; flex-direction: column; min-width: 0; }
+    label.inline:has(> .schalter-text) { align-items: flex-start; }
+    label.inline:has(> .schalter-text) > input { margin-top: 0.1rem; }
+    .schalter-text .hinweis { display: block; margin-top: 0.2rem; max-width: 40rem; }
+    /* Die Gruppe trägt zwei Schalter mit Erklärsatz: über die volle Breite
+       statt in eine 9rem-Spalte. */
+    .fuss-gruppe.bildschirm-datenschutz { grid-column: 1 / -1; }
   </style>
 </head>
 <body>

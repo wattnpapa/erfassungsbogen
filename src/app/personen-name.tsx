@@ -118,10 +118,12 @@ export function NamenVerbergenSchalter(props: { kurz?: boolean } = {}) {
   return (
     <label className="inline namen-verbergen-schalter">
       <input type="checkbox" checked={an} onChange={(e) => namenVerbergenSetzen(e.target.checked)} />{" "}
-      Namen verbergen
-      {!props.kurz && (
-        <span className="hinweis"> — Namen stehen als Balken da, Antippen zeigt sie kurz. PDF und Exporte bleiben vollständig.</span>
-      )}
+      <span className="schalter-text">
+        Namen verbergen
+        {!props.kurz && (
+          <span className="hinweis"> Namen stehen als Balken da, Antippen zeigt sie kurz. PDF und Exporte bleiben vollständig.</span>
+        )}
+      </span>
     </label>
   );
 }
