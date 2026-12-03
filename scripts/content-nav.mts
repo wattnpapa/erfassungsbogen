@@ -11,7 +11,8 @@
  * nach sich ziehen. Das Skript injiziert stattdessen markierte Blöcke
  * (`<!-- NAV:START -->` … `<!-- NAV:END -->` nach `<body>`,
  * `<!-- FUSSNAV:START -->` … `<!-- FUSSNAV:END -->` im `<footer>`,
- * `<!-- WERKZEUGE:START -->` … `<!-- WERKZEUGE:END -->` als letzte Zeile des
+ * `<!-- KAFFEE:START -->` … `<!-- KAFFEE:END -->` mit dem Unterstützer-Badge direkt
+ * davor, `<!-- WERKZEUGE:START -->` … `<!-- WERKZEUGE:END -->` als letzte Zeile des
  * `<footer>`) sowie die zugehörigen CSS-Blöcke am Ende des Style-Tags — beim
  * erneuten Lauf werden bestehende Blöcke ersetzt, nicht verdoppelt.
  *
@@ -39,6 +40,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { kopfnavHtml } from "../src/app/kopfnav.js";
 import { werkzeugeHtml } from "../src/app/werkzeuge.js";
+import { kaffeeHtml } from "../src/app/kaffee.js";
 
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = join(wurzel, "public");
@@ -274,7 +276,7 @@ const NAV_CSS = `/* NAV:CSS:START */
  * Inhalt der Fußzeile bis zum Markenhinweis bzw. `</footer>`. Group 1 ist das
  * öffnende `<footer>`-Tag, Group 2 der zu ersetzende Bereich, Group 3 das Ende.
  */
-const FUSS_MUSTER = /(<footer[^>]*>)([\s\S]*?)\s*(<!-- HINWEIS:START -->|<!-- WERKZEUGE:START -->|<\/footer>)/;
+const FUSS_MUSTER = /(<footer[^>]*>)([\s\S]*?)\s*(<!-- HINWEIS:START -->|<!-- KAFFEE:START -->|<!-- WERKZEUGE:START -->|<\/footer>)/;
 
 /**
  * Werkzeugzeile (src/app/werkzeuge.ts): die letzte Zeile jeder Fußzeile, auch
@@ -308,6 +310,39 @@ function injectWerkzeuge(inhalt: string, datei: string): string {
     neu = neu.replace(cssMuster, WERKZEUGE_CSS);
   } else {
     neu = neu.replace("  </style>", `    ${WERKZEUGE_CSS}\n  </style>`);
+  }
+  return neu;
+}
+
+/**
+ * Unterstützer-Badge (src/app/kaffee.ts) direkt vor der Werkzeugzeile, auf allen
+ * Seiten mit Fußzeile (auch 404.html). Farben fest in Gelb und Schwarz von Buy Me
+ * a Coffee, in jedem Anzeigemodus gleich; Tippmaß 2.75rem wie die Werkzeugzeile.
+ */
+const KAFFEE_CSS = `/* KAFFEE:CSS:START */
+    footer .kaffee { margin: 1rem 0 0; }
+    footer .kaffee a.kaffee-badge { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.5rem 0 0.4rem; background: #ffdd00; color: #000; border: 1px solid #000; border-radius: 0; font-size: 0.875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    footer .kaffee a.kaffee-badge:hover { background: #ffe94d; color: #000; }
+    footer .kaffee a.kaffee-badge:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+    /* KAFFEE:CSS:END */`;
+
+/** Badge vor der Werkzeugzeile einsetzen bzw. erneuern (setzt injectWerkzeuge voraus). */
+function injectKaffee(inhalt: string, datei: string): string {
+  let neu = inhalt;
+  const blockMuster = /<!-- KAFFEE:START -->[\s\S]*?<!-- KAFFEE:END -->/;
+  if (blockMuster.test(neu)) {
+    neu = neu.replace(blockMuster, kaffeeHtml());
+  } else if (neu.includes("<!-- WERKZEUGE:START -->")) {
+    neu = neu.replace("<!-- WERKZEUGE:START -->", `${kaffeeHtml()}\n      <!-- WERKZEUGE:START -->`);
+  } else {
+    console.warn(`Kaffee-Badge übersprungen (keine Werkzeugzeile): ${datei}`);
+    return neu;
+  }
+  const cssMuster = /\/\* KAFFEE:CSS:START \*\/[\s\S]*?\/\* KAFFEE:CSS:END \*\//;
+  if (cssMuster.test(neu)) {
+    neu = neu.replace(cssMuster, KAFFEE_CSS);
+  } else {
+    neu = neu.replace("  </style>", `    ${KAFFEE_CSS}\n  </style>`);
   }
   return neu;
 }
@@ -374,7 +409,7 @@ function main(): void {
   for (const datei of dateien) {
     const pfad = join(publicDir, datei);
     const vorher = readFileSync(pfad, "utf8");
-    const nachher = injectWerkzeuge(AUSGENOMMEN.has(datei) ? vorher : inject(vorher, datei), datei);
+    const nachher = injectKaffee(injectWerkzeuge(AUSGENOMMEN.has(datei) ? vorher : inject(vorher, datei), datei), datei);
     if (nachher !== vorher) {
       writeFileSync(pfad, nachher, "utf8");
       geaendert++;

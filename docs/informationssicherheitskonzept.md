@@ -179,8 +179,9 @@ Verweise sind keine Verbindungen der App: Die Startseite und der Übergabe-Dialo
 verlinken auf die Meldekopf-App (`https://meldekopf.erfassungsbogen.app/`,
 „An Meldekopf-App geben" mit dem signierten Bogen im Fragment), die Fußzeile auf
 Themenseiten, GitHub, verwandte Werkzeuge und die Unterstützerseite
-`https://buymeacoffee.com/wattnpapa` (Badge ohne Fremdbild, gezeichnet aus
-CSS und Inline-SVG). Erst das Antippen öffnet die
+`https://buymeacoffee.com/wattnpapa`; denselben Unterstützer-Badge tragen auch
+die Themenseiten unter `public/`. Er ist kein Fremdbild, sondern aus CSS und
+Inline-SVG gezeichnet. Erst das Antippen öffnet die
 Adresse im Browser. Die installierten Apps tragen den Erklärfilm nicht mit und
 verlinken auf die Website.
 
