@@ -464,23 +464,29 @@ describe("Alle Daten löschen — Wortlaut (R5-D5)", () => {
 describe("Was ist neu", () => {
   it("zeigt zuerst den neuesten Monat mit Zusammenfassung und blättert monatsweise zurück", async () => {
     const nutzer = userEvent.setup();
-    const { AENDERUNGEN } = await import("./aenderungen");
+    const { AENDERUNGEN, MONATE } = await import("./aenderungen");
     render(<Fusszeile onBogenOeffnen={async () => true} />);
     await nutzer.click(screen.getByRole("button", { name: "Was ist neu" }));
     const dialog = await screen.findByRole("dialog", { name: "Was ist neu" });
     const monat = () => dialog.querySelector(".aenderungen-monat")!.textContent;
     const tage = () => [...dialog.querySelectorAll(".aenderung h4")].map((h) => h.textContent);
-    expect(monat()).toBe("November 2026");
-    expect(dialog.querySelector(".aenderungen-kurz")!.textContent).toContain("0 / 2 / 9 // 11");
-    // Neuester Eintrag aus den Daten, nicht fest: sonst bricht der Test mit jedem neuen Tag im Verlauf.
+    // Neuester Monat und Tag aus den Daten, nicht fest: sonst bricht der Test mit jedem neuen Monat im Verlauf.
+    const [jahr, mm] = AENDERUNGEN[0]!.datum.split("-");
+    const monatsname = (j: string, m: string) =>
+      new Date(Number(j), Number(m) - 1, 1).toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+    expect(monat()).toBe(monatsname(jahr!, mm!));
+    expect(dialog.querySelector(".aenderungen-kurz")!.textContent).toContain(MONATE[`${jahr}-${mm}`]!.slice(0, 30));
     expect(tage()[0]).toBe(AENDERUNGEN[0]!.datum.split("-").reverse().join("."));
-    expect(tage().every((t) => t!.endsWith(".11.2026"))).toBe(true);
+    expect(tage().every((t) => t!.endsWith(`.${mm}.${jahr}`))).toBe(true);
     const neuer = within(dialog).getByRole("button", { name: "← Neuer" }) as HTMLButtonElement;
     expect(neuer.disabled).toBe(true);
-    await nutzer.click(within(dialog).getByRole("button", { name: "Älter →" }));
+    const aelter = within(dialog).getByRole("button", { name: "Älter →" }) as HTMLButtonElement;
+    // Feste Stichprobe aus einem abgeschlossenen Monat.
+    while (monat() !== "November 2026") await nutzer.click(aelter);
+    expect(dialog.querySelector(".aenderungen-kurz")!.textContent).toContain("0 / 2 / 9 // 11");
+    await nutzer.click(aelter);
     expect(monat()).toBe("Oktober 2026");
     // Bis zum ersten Monat blättern: dort ist „Älter“ gesperrt und der erste Tag steht da.
-    const aelter = within(dialog).getByRole("button", { name: "Älter →" }) as HTMLButtonElement;
     while (!aelter.disabled) await nutzer.click(aelter);
     expect(monat()).toBe("Juli 2026");
     expect(tage()[tage().length - 1]).toBe("11.07.2026");
@@ -489,9 +495,10 @@ describe("Was ist neu", () => {
 
   it("ist auch in der schmalen Zeile des Assistenten über die Versionsnummer erreichbar", async () => {
     const nutzer = userEvent.setup();
+    const { AENDERUNGEN } = await import("./aenderungen");
     render(<Fusszeile kompakt onBogenOeffnen={async () => true} />);
     await nutzer.click(screen.getByRole("button", { name: /Was ist neu/ }));
-    expect((await screen.findByRole("dialog", { name: "Was ist neu" })).querySelectorAll("li").length).toBeGreaterThan(5);
+    expect((await screen.findByRole("dialog", { name: "Was ist neu" })).querySelectorAll("li").length).toBe(AENDERUNGEN.filter((a) => a.datum.startsWith(AENDERUNGEN[0]!.datum.slice(0, 7))).flatMap((a) => a.punkte).length);
   });
 });
 

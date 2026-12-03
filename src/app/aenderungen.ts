@@ -21,6 +21,8 @@ export interface Aenderung {
  * Monat mit Einträgen braucht einen Satz (Test in fusszeile.test.tsx).
  */
 export const MONATE: Readonly<Record<string, string>> = {
+  "2026-12":
+    "Feinschliff an der Oberfläche: Die Schalter zum Datenschutz am Bildschirm in der Fußzeile sind wieder lesbar.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -34,6 +36,12 @@ export const MONATE: Readonly<Record<string, string>> = {
 };
 
 export const AENDERUNGEN: readonly Aenderung[] = [
+  {
+    datum: "2026-12-03",
+    punkte: [
+      "In der Fußzeile stehen „Namen verbergen“ und die Sperre für Bildschirmfotos wieder als lesbare Zeile mit Erklärung darunter. Vorher brach die Beschriftung neben dem Kästchen Buchstabe für Buchstabe um.",
+    ],
+  },
   {
     datum: "2026-11-28",
     punkte: [
