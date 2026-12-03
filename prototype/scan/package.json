@@ -1,0 +1,15 @@
+{
+  "name": "erfassungsbogen-scan-prototyp",
+  "private": true,
+  "type": "module",
+  "description": "Prototyp: Foto oder Scan eines Papierbogens entzerren, in Zellen zerlegen und offline lesen. Nicht Teil der App.",
+  "scripts": {
+    "start": "node tess-kopieren.mjs && node ../../node_modules/vite/bin/vite.js --config vite.config.ts",
+    "testbilder": "node --import tsx testbilder.mts public/testbilder",
+    "pruefen": "node --import tsx pruefen.mts public/testbilder"
+  },
+  "dependencies": {
+    "@tesseract.js-data/deu": "^1.0.0",
+    "tesseract.js": "^6.0.1"
+  }
+}
