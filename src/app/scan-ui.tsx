@@ -1,7 +1,7 @@
 /**
  * Inhalt des Fensters „Papierbogen einlesen" (Rahmen: scan-fenster.tsx).
  *
- * Ablauf: Foto oder Scan wählen (auch mehrere Seiten) → scan-bild.ts findet
+ * Ablauf: Foto, Scan oder PDF wählen (auch mehrere Seiten) → scan-bild.ts findet
  * den Bogen, richtet ihn gerade und zerlegt ihn in Felder → jedes beschriebene
  * Feld erscheint als Bildausschnitt über einem Eingabefeld. Gedruckte Schrift
  * liest die Texterkennung vor (scan-texterkennung.ts), Handschrift tippt der
@@ -15,9 +15,10 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { OrganisationsTyp } from "@bos/eeb-format/model";
 import { frageJaNein } from "./dialoge";
 import { ORG_OPTIONEN } from "./hilfen";
-import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, type Grau, type Raster, type Zelle } from "./scan-bild";
+import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, zellBild, type Grau, type Raster, type Zelle } from "./scan-bild";
 import { ScanFehler, bogenAusScan, type ScanEingaben, type ScanImport } from "./scan-bogen";
 import { kopfZuordnen, seitenStruktur, type KopfFeld, type KopfZelle, type ScanZelle, type SeitenStruktur } from "./scan-felder";
+import { istPdf, MAX_PDF_DATEI, MAX_PDF_SEITEN, pdfOeffnen, seitenAuswahl, type PdfDatei } from "./scan-pdf";
 import { grauAufCanvas, texterkennungStarten, type Gelesen, type Texterkennung } from "./scan-texterkennung";
 
 /** Längste Bildseite, mit der gerechnet wird — mehr bringt der Erkennung nichts und kostet nur Speicher. */
@@ -125,6 +126,12 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
   const [arbeit, setArbeit] = useState("");
   const [fehler, setFehler] = useState("");
   const [hinweis, setHinweis] = useState("");
+  /** Eine PDF mit mehr Seiten, als auf einmal eingelesen werden: wartet auf die Seitenangabe. */
+  const [pdfWahl, setPdfWahl] = useState<{ name: string; pdf: PdfDatei } | null>(null);
+  const [pdfSeiten, setPdfSeiten] = useState("");
+  const [pdfFehler, setPdfFehler] = useState("");
+  const pdfOffen = useRef<PdfDatei | null>(null);
+  useEffect(() => () => pdfOffen.current?.schliessen(), []);
 
   const naechsteId = useRef(1);
   const lauf = useRef(0);
@@ -173,7 +180,7 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
       const zelleLesen = async (s: Seite, z: Zelle, schluessel: string): Promise<Gelesen> => {
         const schon = gelesen.current.get(schluessel);
         if (schon) return schon;
-        const erg = await t.lesen(ausschnitt(s.bild!, z, -4), s.bild!.b, einzeilig(z, s.bild!.b));
+        const erg = await t.lesen(zellBild(s.bild!, z), s.bild!.b, einzeilig(z, s.bild!.b));
         gelesen.current.set(schluessel, erg);
         return erg;
       };
@@ -239,9 +246,37 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
     setHinweis("");
     const neu: Seite[] = [];
     const nichtLesbar: string[] = [];
+    const meldungen: string[] = [];
     for (const datei of dateien) {
       setArbeit(`„${datei.name}“ wird gelesen …`);
       await atemzug();
+      if (istPdf(datei)) {
+        let pdf: PdfDatei | undefined;
+        try {
+          if (datei.size > MAX_PDF_DATEI) throw new Error("Datei zu groß");
+          pdf = await pdfOeffnen(await datei.arrayBuffer());
+          if (pdf.seiten > MAX_PDF_SEITEN) {
+            if (pdfOffen.current) {
+              meldungen.push(`„${datei.name}“ hat ${pdf.seiten} Seiten und kommt nach der anderen PDF an die Reihe: bitte danach noch einmal wählen.`);
+            } else {
+              pdfOffen.current = pdf;
+              setPdfWahl({ name: datei.name, pdf });
+              setPdfSeiten("");
+              setPdfFehler("");
+              pdf = undefined;
+            }
+            continue;
+          }
+          neu.push(...(await pdfSeitenLesen(pdf, datei.name, Array.from({ length: pdf.seiten }, (_, i) => i + 1))));
+        } catch {
+          meldungen.push(
+            `„${datei.name}“ lässt sich nicht als PDF öffnen: beschädigt, mit Kennwort geschützt oder größer als 150 MB. Dann die Seiten des Bogens einzeln als Bild speichern oder fotografieren.`,
+          );
+        } finally {
+          pdf?.schliessen();
+        }
+        continue;
+      }
       try {
         const foto = await fotoLaden(datei);
         setArbeit(`„${datei.name}“: Bogen wird gesucht …`);
@@ -252,10 +287,56 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
       }
     }
     if (nichtLesbar.length) {
-      setFehler(
-        `${nichtLesbar.map((n) => `„${n}“`).join(", ")}: kein Bild, das dieses Gerät öffnen kann. Bitte ein Foto oder einen Scan als JPEG oder PNG mit höchstens 40 MB wählen (eine PDF vorher als Bild speichern).`,
+      meldungen.push(
+        `${nichtLesbar.map((n) => `„${n}“`).join(", ")}: kein Bild, das dieses Gerät öffnen kann. Bitte ein Foto oder einen Scan als JPEG oder PNG mit höchstens 40 MB wählen, oder eine PDF.`,
       );
     }
+    if (meldungen.length) setFehler(meldungen.join(" "));
+    const alle = [...seiten, ...neu];
+    setSeiten(alle);
+    void lesen(alle, schrift);
+  }
+
+  /** Rechnet die genannten Seiten einer PDF zu Bildern und sucht darin den Bogen. */
+  async function pdfSeitenLesen(pdf: PdfDatei, name: string, nummern: number[]): Promise<Seite[]> {
+    const neu: Seite[] = [];
+    for (const nr of nummern) {
+      const titel = pdf.seiten > 1 ? `${name}, Seite ${nr}` : name;
+      setArbeit(`„${titel}“ wird gelesen …`);
+      await atemzug();
+      const foto = await pdf.seite(nr);
+      setArbeit(`„${titel}“: Bogen wird gesucht …`);
+      await atemzug();
+      neu.push(auswerten(naechsteId.current++, titel, foto));
+    }
+    return neu;
+  }
+
+  function pdfWahlSchliessen(): void {
+    pdfOffen.current?.schliessen();
+    pdfOffen.current = null;
+    setPdfWahl(null);
+    setPdfFehler("");
+  }
+
+  async function pdfWahlEinlesen(): Promise<void> {
+    if (!pdfWahl) return;
+    const nummern = seitenAuswahl(pdfSeiten, pdfWahl.pdf.seiten);
+    if (typeof nummern === "string") {
+      setPdfFehler(nummern);
+      return;
+    }
+    lauf.current++;
+    setPdfFehler("");
+    setFehler("");
+    setHinweis("");
+    let neu: Seite[] = [];
+    try {
+      neu = await pdfSeitenLesen(pdfWahl.pdf, pdfWahl.name, nummern);
+    } catch {
+      setFehler(`Die Seiten aus „${pdfWahl.name}“ ließen sich nicht lesen. Dann die Seiten des Bogens einzeln als Bild speichern oder fotografieren.`);
+    }
+    pdfWahlSchliessen();
     const alle = [...seiten, ...neu];
     setSeiten(alle);
     void lesen(alle, schrift);
@@ -321,12 +402,21 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
               ortAuftrag: wert("ortAuftrag"),
               einsatzbeginn: wert("einsatzbeginn"),
               einsatzende: wert("einsatzende"),
-              fahrzeuge: Array.from({ length: anzahl(["fahrzeugTyp", "kennzeichen", "funkrufname", "aenderungen"]) }, (_, i) => ({
+              fahrzeuge: Array.from({ length: anzahl(["fahrzeugTyp", "kennzeichen", "funkrufname", "aenderungen", "mobil"]) }, (_, i) => ({
                 typ: wert("fahrzeugTyp", i),
                 kennzeichen: wert("kennzeichen", i),
                 funkrufname: wert("funkrufname", i),
                 aenderungen: wert("aenderungen", i),
+                mobil: wert("mobil", i),
               })),
+              // Nur die THW-Vorlage hat diese Felder; ihr Fehlen heißt „anderer Bogen", nicht „leer".
+              ...(k.some((f) => f.art === "staerke" || f.art === "ansprechperson")
+                ? {
+                    staerke: wert("staerke"),
+                    ansprechperson: wert("ansprechperson"),
+                    ansprechFunktion: k.find((f) => f.art === "ansprechperson")?.funktion ?? "",
+                  }
+                : {}),
             },
     };
   }
@@ -431,15 +521,42 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
       </div>
       <div className="stamm-knoepfe">
         <label className={`datei-knopf${seiten.length ? "" : " primaer"}`}>
-          {seiten.length ? "Weitere Seite hinzufügen…" : "Foto oder Scan wählen…"}
-          <input type="file" accept="image/*" multiple onChange={(e) => void dateienGewaehlt(e)} className="nur-sr" />
+          {seiten.length ? "Weitere Seite hinzufügen…" : "Foto, Scan oder PDF wählen…"}
+          <input type="file" accept="image/*,application/pdf,.pdf" multiple onChange={(e) => void dateienGewaehlt(e)} className="nur-sr" />
         </label>
       </div>
       {!seiten.length && (
         <p className="hinweis">
           So gelingt das Foto: den ganzen Bogen aufrecht ins Bild, möglichst senkrecht von oben, bei gleichmäßigem Licht ohne harten Schatten. Je Seite
-          ein Bild.
+          ein Bild. Eine PDF vom Scanner oder Kopierer geht auch, mit allen Seiten des Bogens in einer Datei.
         </p>
+      )}
+      {pdfWahl && !arbeit && (
+        <form
+          className="scan-pdf-wahl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pdfWahlEinlesen();
+          }}
+        >
+          <p>
+            „{pdfWahl.name}“ hat {pdfWahl.pdf.seiten} Seiten. Eingelesen wird ein Bogen auf einmal: Auf welchen Seiten steht er?
+          </p>
+          <label className="feld">
+            Seiten
+            <input
+              type="text"
+              value={pdfSeiten}
+              onChange={(e) => setPdfSeiten(e.target.value)}
+              placeholder="z. B. 1-2"
+              aria-describedby={pdfFehler ? "scan-pdf-fehler" : undefined}
+              aria-invalid={pdfFehler ? true : undefined}
+            />
+          </label>
+          <button type="submit" className="primaer">Seiten einlesen</button>
+          <button type="button" onClick={pdfWahlSchliessen}>Abbrechen</button>
+          {pdfFehler && <p className="fehler" id="scan-pdf-fehler" role="alert">{pdfFehler}</p>}
+        </form>
       )}
       {arbeit && <p className="hinweis scan-arbeit" role="status">{arbeit}</p>}
       {fehler && <p className="fehler" role="alert">{fehler}</p>}

@@ -25,3 +25,8 @@ declare module "virtual:scan-sprache" {
   const daten: string;
   export default daten;
 }
+
+/** Rechenkern von pdf.js („Papierbogen einlesen" aus einer PDF, src/app/scan-pdf.ts); das Paket bringt für ihn keine Typen mit. */
+declare module "pdfjs-dist/legacy/build/pdf.worker.mjs" {
+  export const WorkerMessageHandler: unknown;
+}

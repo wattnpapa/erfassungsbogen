@@ -96,7 +96,11 @@ export type KopfArt =
   | "fahrzeugTyp"
   | "kennzeichen"
   | "funkrufname"
-  | "aenderungen";
+  | "aenderungen"
+  /** Nur die THW-Vorlage: Stärke im Kopf („0 / 1 / 4 / 5"), die Führungskraft daneben und die Mobilnummer am Fahrzeug. */
+  | "staerke"
+  | "ansprechperson"
+  | "mobil";
 
 export interface KopfFeld extends ScanZelle {
   art: KopfArt;
@@ -107,6 +111,8 @@ export interface KopfFeld extends ScanZelle {
   vorschlag: string;
   /** Nur `ebeneName`: gedruckte Bezeichnung der Ebene („OV", „RB", „Einheit / Standort"). */
   ebene?: string;
+  /** Nur `ansprechperson`: gedruckte Funktion daneben („Gruppenführer", „Leiter MHP"). */
+  funktion?: string;
 }
 
 /** Vergleichsform für Beschriftungen: nur Kleinbuchstaben. Die Texterkennung streut Satzzeichen und Leerzeichen. */
@@ -155,6 +161,10 @@ export function kopfZuordnen(zellen: KopfZelle[]): KopfFeld[] {
     nachbarn(k)
       .filter((a) => a.zelle.x > k.zelle.x)
       .sort((p, q) => p.zelle.x - q.zelle.x)[0];
+  const rechtsAlle = (k: KopfZelle): KopfZelle[] =>
+    nachbarn(k)
+      .filter((a) => a.zelle.x > k.zelle.x)
+      .sort((p, q) => p.zelle.x - q.zelle.x);
   const linksVon = (k: KopfZelle): KopfZelle | undefined =>
     nachbarn(k)
       .filter((a) => a.zelle.x < k.zelle.x)
@@ -178,9 +188,134 @@ export function kopfZuordnen(zellen: KopfZelle[]): KopfFeld[] {
   const sortiert = [...zellen].sort((p, q) => p.seite - q.seite || p.zelle.y - q.zelle.y || p.zelle.x - q.zelle.x);
   let ebenen = 0;
   let fahrzeuge = 0;
+  // Die Word-Vorlage des THW („Fb Fü …") ist anders gebaut als Vordruck und
+  // Ausdruck der App: eigene Beschriftungen der Ebenen, Stärke und
+  // Führungskraft im Kopf, Fahrzeuge als gestapelte Zellen.
+  const thwSeiten = new Set(
+    sortiert.filter((k) => /^(ortsverband|lbdienststelle|lvdienststelle|telefonfax)/.test(nurBuchstaben(text(k)))).map((k) => k.seite),
+  );
   for (const k of sortiert) {
     const t = nurBuchstaben(text(k));
     if (!t) continue;
+
+    if (thwSeiten.has(k.seite)) {
+      const ebeneThw = /^(ortsverband|regionalstelle|regionalbereich|gesch[äa]ftsstelle|lbdienststelle|lvdienststelle|landesverband)/.exec(t);
+      if (ebeneThw && linksVon(k) === undefined) {
+        // [Bezeichnung] [Name] [„Telefon Fax"] [Nummern, Telefon in der ersten Zeile]
+        const rechts = rechtsAlle(k);
+        const istTelefon = (c: KopfZelle): boolean => nurBuchstaben(text(c)).startsWith("tele");
+        const stelle = rechts.findIndex(istTelefon);
+        const name = stelle === 0 ? undefined : rechts[0];
+        const nummern = stelle < 0 ? undefined : rechts.slice(stelle).find((c) => !istTelefon(c));
+        const nr = ebenen++;
+        const ebene = text(k).replace(/\s+/g, " ");
+        feld(name, "ebeneName", nr, `${ebene}: Name`, undefined, ebene);
+        // Erste Zeile der Zelle ist die Telefonnummer; die Faxnummer darunter wird nicht übernommen.
+        if (nummern) feld(nummern, "ebeneKontakt", nr, `${ebene}: Telefon`, /[+\d][\d \/()+-]*/.exec(text(nummern).split(/\n|\|/)[0]!)?.[0] ?? "");
+        continue;
+      }
+      if (/^st[äa]rke/.test(t) && linksVon(k) === undefined) {
+        // [„Stärke"] [0 / 1 / 4 / 5] [„Gruppenführer"] [Name] — Zahlen und Funktion laufen beim Einlesen gern zusammen.
+        const rest = rechtsAlle(k);
+        const zahlen = rest[0];
+        if (zahlen) {
+          const geteilt = /^([^a-zäöü]*?)\s*([a-zäöü][a-zäöü].*)?$/is.exec(text(zahlen).replace(/\s+/g, " "));
+          feld(zahlen, "staerke", 0, "Stärke (Führer / Unterführer / Helfer / gesamt)", geteilt?.[1] ?? text(zahlen));
+          let funktion = rest.length >= 3 ? text(rest[1]!).replace(/\s+/g, " ") : (geteilt?.[2] ?? "");
+          const person = rest.length >= 3 ? rest[2] : rest[1];
+          if (person && !person.zelle.leer) {
+            let name = text(person).replace(/\s+/g, " ");
+            if (!funktion) {
+              // Funktion und Name in einer Zelle: am gedruckten Wort teilen.
+              const m = /^((?:Gruppen|Zug|Trupp)führer(?:\/?-?in)?|Führer\s+FGr|Leiter\s+\S+|ZFü\s*\/\s*GFü)\s*(.*)$/i.exec(name);
+              if (m) [funktion, name] = [m[1]!, m[2]!];
+            }
+            // Ein Strich („---") ist kein Name.
+            if (!/[a-zäöü]{2}/i.test(name)) name = "";
+            felder.push({
+              seite: person.seite, zelle: person.zelle, art: "ansprechperson", index: 0,
+              titel: `${funktion || "Führungskraft"}: Name`, vorschlag: name,
+              ...(funktion ? { funktion } : {}),
+            });
+          }
+        }
+        continue;
+      }
+      if (k.zelle.dunkel && t.includes("erfassungsbogen")) {
+        // Titelbalken: „Erfassungsbogen FGr Infrastruktur, Typ A". Am Rand des Balkens liest die Texterkennung gern einzelne Zeichen dazu.
+        const woerter = (/Erfassungsbogen\s*(.*)$/is.exec(text(k))?.[1] ?? "").split(/\s+/).filter(Boolean);
+        while (woerter.length && woerter[woerter.length - 1]!.length === 1 && !/^Typ$/i.test(woerter[woerter.length - 2] ?? "")) woerter.pop();
+        const rest = woerter.join(" ").replace(/^[-–—:.\s]+/, "");
+        if (rest.length >= 2) feld(k, "einheitstyp", 0, "Einheit (Typ)", rest);
+        continue;
+      }
+      // Fahrzeug: Zelle „<Typ> THW - <Nummer>", darunter „FuRN: …" und „Mobil: …", rechts daneben Ausstattung und Sondergerät.
+      const fz = /^(.*?)\bTHW\b\s*[-–—.:]*\s*(.*)$/is.exec(text(k));
+      // Nicht die Spalte ganz links: Dort stehen die taktischen Zeichen, und auf denen steht auch „THW".
+      const gleiche = zellen.filter((c) => c.seite === k.seite && c.tabelle === k.tabelle);
+      const links = Math.min(...gleiche.map((c) => c.zelle.x));
+      const breite = Math.max(...gleiche.map((c) => c.zelle.x + c.zelle.b)) - links;
+      if (fz && !/hilfswerk/.test(t) && !/^(furn|mobil)/.test(t) && k.zelle.x > links + 0.1 * breite) {
+        const a = k.zelle;
+        const stapel = zellen
+          .filter(
+            (c) =>
+              c !== k && c.seite === k.seite && c.tabelle === k.tabelle && c.zelle.y > a.y &&
+              ueberlappt(c.zelle.x, c.zelle.x + c.zelle.b, a.x, a.x + a.b),
+          )
+          .sort((p, q) => p.zelle.y - q.zelle.y);
+        // Bis zur nächsten Fahrzeugzelle in derselben Spalte.
+        const ende = stapel.findIndex((c) => /\bTHW\b/.test(text(c)) && !/^(furn|mobil)/.test(nurBuchstaben(text(c))));
+        const teile = [k, ...(ende < 0 ? stapel : stapel.slice(0, ende)).filter((c) => /^(furn|mobil)/.test(nurBuchstaben(text(c))))];
+        // Fehlt eine Trennlinie, stehen Typ, FuRN und Mobil in einer Zelle: am gedruckten Wort teilen.
+        const stueck = (c: KopfZelle, marke: RegExp): string | undefined => {
+          const m = marke.exec(text(c));
+          // Nur die Zeile hinter dem gedruckten Wort (und, wenn die leer ist, die nächste).
+          const danach = m ? text(c).slice(m.index + m[0].length).split(/FuRN\s*:|Mobil\s*:/i)[0]! : undefined;
+          return danach?.split("\n").map((z) => z.replace(/\s+/g, " ").trim()).find(Boolean) ?? (m ? "" : undefined);
+        };
+        // Erste Zeile: „<Typ> THW - <Nummer>". Weitere Zeilen setzen den Typ fort („LKW" / „Lbw") oder sind Anmerkungen.
+        const zeilenK = text(k).split(/FuRN\s*:|Mobil\s*:/i)[0]!.split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+        const mitThw = Math.max(0, zeilenK.findIndex((z) => /\bTHW\b/.test(z)));
+        const kz = /^(.*?)\bTHW\b\s*[-–—.:]*\s*(.*)$/i.exec(zeilenK[mitThw] ?? "");
+        let typ = [...zeilenK.slice(0, mitThw), kz?.[1] ?? ""].join(" ").replace(/\s+/g, " ").trim();
+        let nummer = (kz?.[2] ?? "").trim();
+        let anmerkung = "";
+        for (const z of zeilenK.slice(mitThw + 1)) {
+          if (!nummer && /^\d[\d ]{3,6}$/.test(z)) nummer = z;
+          else if (/^[^\s\d]{1,8}$/.test(z) && !anmerkung && z === zeilenK[mitThw + 1]) typ = `${typ} ${z}`.trim();
+          else anmerkung = `${anmerkung} ${z}`.trim();
+        }
+        let furn = "", mobil = "";
+        let furnZelle: KopfZelle | undefined, mobilZelle: KopfZelle | undefined;
+        for (const c of teile) {
+          const f = stueck(c, /FuRN\s*:/i);
+          if (f && !furn) { furn = f; furnZelle = c; }
+          const mo = stueck(c, /Mobil\s*:/i);
+          if (mo && !mobil) { mobil = mo; mobilZelle = c; }
+        }
+        const rechts = rechtsVon(k);
+        const sonder = rechts ? (/sonderger[aä]t\s*[:.;]?\s*(.*)$/is.exec(text(rechts))?.[1]?.replace(/\s+/g, " ").trim() ?? "") : "";
+        // Die Vorlage druckt den Typ auch dann, wenn das Fahrzeug fehlt: Es zählt erst mit Kennzeichen, Funkrufname oder
+        // Mobilnummer. In der Vorlage ohne vorgedruckten Typ („Fb Fü 37") steht er von Hand im Feld links daneben.
+        const linksZ = linksVon(k);
+        const handLinks = typ.length < 2 && linksZ !== undefined && !linksZ.zelle.leer;
+        if (nummer.length >= 2 || furn.length >= 2 || mobil.length >= 2 || handLinks) {
+          const nr = fahrzeuge++;
+          const titel = `Fahrzeug ${nr + 1}`;
+          // Typ und Kennzeichen immer anbieten: Handschrift hinter dem gedruckten „THW" liest die Texterkennung oft gar nicht.
+          if (handLinks) feld(linksZ, "fahrzeugTyp", nr, `${titel}: Typ`, text(linksZ).replace(/\s+/g, " "));
+          else feld(k, "fahrzeugTyp", nr, `${titel}: Typ`, typ);
+          feld(k, "kennzeichen", nr, `${titel}: Kennzeichen`, nummer.length >= 2 ? `THW-${nummer.replace(/^[-–—\s]+/, "").replace(/(\d) (?=\d)/g, "$1")}` : "");
+          if (furn.length >= 2) feld(furnZelle, "funkrufname", nr, `${titel}: Funkrufname`, furn);
+          if (mobil.length >= 2) feld(mobilZelle, "mobil", nr, `${titel}: Mobil`, mobil);
+          if (sonder.length >= 2) feld(rechts, "aenderungen", nr, `${titel}: Änderungen bzw. Sondergerät`, sonder);
+          else if (anmerkung.length >= 2) feld(k, "aenderungen", nr, `${titel}: Änderungen bzw. Sondergerät`, anmerkung);
+        }
+        continue;
+      }
+      if (t.includes("ausstattungnach") || t.includes("sonderger")) continue; // gehört zum Fahrzeug links daneben
+    }
 
     if (/^telefone?mail/.test(t) || t === "telefon") {
       // Zeile einer Ebene: [Bezeichnung] [Name] [„Telefon: eMail:"] [Nummer und Adresse]
@@ -244,3 +379,6 @@ export function kopfZuordnen(zellen: KopfZelle[]): KopfFeld[] {
 /** Kopfzellen, die beschrieben sind, aber in kein Feld eingegangen sind und auch keine reine Beschriftung tragen. */
 export const KOPF_NICHT_GELESEN =
   "Stärkezahlen, Ansprechperson, Sofortbedarf, Ankreuzfelder und die Vermerke des Meldekopfs";
+
+/** Dasselbe für die Word-Vorlage des THW: Stärke und Führungskraft werden dort gelesen. */
+export const KOPF_NICHT_GELESEN_THW = "Sofortbedarf, Ankreuzfelder, Faxnummern und handschriftliche Vermerke am Rand";

@@ -23,7 +23,7 @@ import {
 } from "@bos/eeb-format/model";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { QrSatz } from "./hilfen";
-import { boegenSammelDokument, bogenAufSeite, einzelPdfDokument } from "./pdf-dokument";
+import { boegenSammelDokument, bogenAufSeite, pdfDokument } from "./pdf-dokument";
 import { pdfBytes, seitenZahl } from "../../scripts/pdf-in-node";
 import { einzelPdfsZippen } from "./pdf-zip";
 
@@ -99,22 +99,21 @@ describe("Sammel-PDF der Übungsbögen", () => {
 
   it("hat so viele Seiten wie die Einzel-PDFs zusammen, jeder Bogen beginnt auf einer neuen", async () => {
     let einzeln = 0;
-    for (const { bogen: b, qr } of boegen) einzeln += seitenZahl(await pdfBytes(await einzelPdfDokument(b, qr, pdfBytes)));
+    for (const { bogen: b, qr } of boegen) einzeln += seitenZahl(await pdfBytes(pdfDokument(b, qr)));
     const dd = await boegenSammelDokument(boegen, pdfBytes, "Übungsbögen Test (3 Bögen)");
     expect(dd).not.toBeNull();
     const gesamt = seitenZahl(await pdfBytes(dd!));
     expect(gesamt).toBe(einzeln);
 
     // Kopfzeile: Blatt 1 jedes Bogens bleibt im Rand leer, die Folgeblätter
-    // tragen Einheit und „Blatt n von m dieses Bogens".
+    // tragen die Einheit.
     const seiten = Array.from({ length: gesamt }, (_, i) => zeilenText(dd!, "header", i + 1, gesamt));
     expect(seiten[0]).toBe('{"text":""}');
     expect(seiten.filter((t) => t === '{"text":""}')).toHaveLength(3);
     expect(seiten.some((t) => /Meldekopf|übertragen|eingegangen/.test(t))).toBe(false);
     const albstadt = seiten.filter((t) => t.includes("Albstadt"));
     expect(albstadt.length).toBeGreaterThan(0);
-    expect(albstadt[0]).toContain("Blatt 2 von");
-    expect(albstadt[albstadt.length - 1]).toContain("dieses Bogens");
+    expect(seiten.some((t) => /Blatt \d+ von/.test(t))).toBe(false);
     // Fußzeile: Stand des jeweiligen Bogens, Seitenzahl durchlaufend, ÜBUNG auf jeder Seite.
     expect(zeilenText(dd!, "footer", 1, gesamt)).toContain("0910");
     expect(zeilenText(dd!, "footer", gesamt, gesamt)).toContain("0915");
@@ -155,7 +154,7 @@ describe("Übungsbögen als ZIP mit einer PDF je Bogen", () => {
     // Zwei vollständige PDFs, die zweite mit mehr Seiten (30 Personen).
     expect((text.match(/%PDF-/g) ?? []).length).toBe(2);
     expect((text.match(/%%EOF/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    const einzeln = await Promise.all(boegen.map(async ({ bogen: b, qr }) => seitenZahl(await pdfBytes(await einzelPdfDokument(b, qr, pdfBytes)))));
+    const einzeln = await Promise.all(boegen.map(async ({ bogen: b, qr }) => seitenZahl(await pdfBytes(pdfDokument(b, qr)))));
     expect(seitenZahl(zip!)).toBe(einzeln[0]! + einzeln[1]!);
   }, 60000);
 

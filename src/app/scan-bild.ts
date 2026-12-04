@@ -219,6 +219,11 @@ export function blattFinden(g: Grau): Viereck | null {
   const klein = verkleinert(g, f);
   const { b, h } = klein;
   const m = tinte(klein, Math.round(Math.max(b, h) / 40), 0.12);
+  // Linien, die ein Schwarz-Weiß-Scan in Punkte aufgelöst hat, wieder schließen —
+  // sonst ist keine Zelle umschlossen und es gibt nichts zu finden.
+  const es = Math.min(b, h) / 900;
+  const punkte = punktLinien(m, b, h, Math.round(28 * es), Math.round(28 * es), Math.round(5 * es), Math.round(2 * es) + 1);
+  for (let i = 0; i < m.length; i++) if (punkte[i]) m[i] = 1;
   // Im verkleinerten Bild ist eine Linie oft nur ein Pixel stark und reißt im
   // Rauschen stellenweise ab. Ein Pixel Verdickung schließt diese Lücken —
   // sonst liefe die Zelle dahinter in den Blattrand aus.
@@ -287,11 +292,61 @@ export function blattFinden(g: Grau): Viereck | null {
     if (!or || k.or.x - k.or.y > or.x - or.y) or = k.or;
     if (!ul || k.ul.x - k.ul.y < ul.x - ul.y) ul = k.ul;
   }
-  if (!ol || !or || !ur || !ul) return null;
   const voll = (p: Punkt): Punkt => ({ x: (p.x + 0.5) * f, y: (p.y + 0.5) * f });
-  const grob: Viereck = [ol, or, ur, ul];
-  const fein = aufLinienwerkErweitern(klein, grob) ?? grob;
+  let fein: Viereck | null = null;
+  if (ol && or && ur && ul) {
+    const grob: Viereck = [ol, or, ur, ul];
+    fein = aufLinienwerkErweitern(klein, grob) ?? grob;
+  }
+  // Fehlen an den Ecken Zellen (Linien zu lückenhaft, Ecke abgeschnitten), wird
+  // das Viereck aus den Zellen windschief. Ein Bogen ist aber ein Rechteck, und
+  // selbst schräg fotografiert bleiben seine Ecken nahe 90°. Ist das Viereck
+  // davon weit weg, zählen stattdessen die Ecken des Linienwerks selbst.
+  if (!fein || schiefe(fein) > 12) {
+    const ausLinien = linienViereck(m, b, h);
+    if (ausLinien) {
+      const nach = aufLinienwerkErweitern(klein, ausLinien) ?? ausLinien;
+      const besser = schiefe(nach) <= schiefe(ausLinien) ? nach : ausLinien;
+      if (!fein || schiefe(besser) < schiefe(fein)) fein = besser;
+    }
+  }
+  if (!fein) return null;
   return [voll(fein[0]), voll(fein[1]), voll(fein[2]), voll(fein[3])];
+}
+
+/** Größte Abweichung der vier Eckwinkel von 90°, in Grad. */
+function schiefe(v: Viereck): number {
+  let max = 0;
+  for (let i = 0; i < 4; i++) {
+    const p = v[i]!, a = v[(i + 3) % 4]!, c = v[(i + 1) % 4]!;
+    const w = Math.atan2(a.y - p.y, a.x - p.x) - Math.atan2(c.y - p.y, c.x - p.x);
+    const grad = Math.abs((((w * 180) / Math.PI) % 360 + 360) % 360);
+    max = Math.max(max, Math.abs((grad > 180 ? 360 - grad : grad) - 90));
+  }
+  return max;
+}
+
+/**
+ * Das Viereck um alles Linienwerk, unmittelbar aus den Linien: die äußersten
+ * Punkte der langen, dünnen Läufe entlang der Diagonalen. Gröber als der Weg
+ * über die Zellen (ein langer Strich außerhalb des Bogens zählt mit), aber
+ * unabhängig davon, ob die Zellen geschlossen sind.
+ */
+function linienViereck(m: Uint8Array, b: number, h: number): Viereck | null {
+  const kurz = Math.min(b, h);
+  const es = kurz / 900;
+  const lang = laeufe(ohneDickes(m, b, h), b, h, Math.round(kurz * 0.08), Math.round(kurz * 0.08));
+  const punkte = punktLinien(m, b, h, Math.round(kurz * 0.08), Math.round(kurz * 0.08), Math.round(5 * es), Math.round(2 * es) + 1);
+  for (let i = 0; i < lang.length; i++) if (punkte[i]) lang[i] = 1;
+  let ol: Punkt | null = null, or: Punkt | null = null, ur: Punkt | null = null, ul: Punkt | null = null;
+  for (const k of komponenten(verdicken(lang, b, h, 1), b, h, true).liste) {
+    if (k.x1 - k.x0 < kurz * 0.3 || k.y1 - k.y0 < kurz * 0.1) continue;
+    if (!ol || k.ol.x + k.ol.y < ol.x + ol.y) ol = k.ol;
+    if (!ur || k.ur.x + k.ur.y > ur.x + ur.y) ur = k.ur;
+    if (!or || k.or.x - k.or.y > or.x - or.y) or = k.or;
+    if (!ul || k.ul.x - k.ul.y < ul.x - ul.y) ul = k.ul;
+  }
+  return ol && or && ur && ul ? [ol, or, ur, ul] : null;
 }
 
 /**
@@ -308,8 +363,13 @@ function aufLinienwerkErweitern(klein: Grau, grob: Viereck): Viereck | null {
   const rand = Math.round(breite * 0.25);
   const { bild, zurueck } = entzerrung(klein, grob, breite, rand);
   const { b, h } = bild;
-  const m = verdicken(ohneDickes(tinte(bild, Math.round(Math.max(b, h) / 40), 0.12), b, h), b, h, 1);
+  const roh = tinte(bild, Math.round(Math.max(b, h) / 40), 0.12);
+  const m = verdicken(ohneDickes(roh, b, h), b, h, 1);
   const lang = laeufe(m, b, h, Math.round(breite * 0.08), Math.round(breite * 0.04));
+  // Auch hier: gepunktete Linien zählen mit (siehe punktLinien).
+  const ee = breite / 900;
+  const punkte = punktLinien(roh, b, h, Math.round(breite * 0.08), Math.round(breite * 0.04), Math.round(5 * ee), Math.round(2 * ee) + 1);
+  for (let i = 0; i < lang.length; i++) if (punkte[i]) lang[i] = 1;
   const spiel = breite * 0.04;
   // Die vier Ecken des Linienwerks, nicht sein umschließendes Rechteck: Das
   // grobe Viereck kann verzogen sein (fehlt im Kasten „Meldekopf" links eine
@@ -429,6 +489,8 @@ export interface Zelle {
   tinte: number;
   /** Praktisch keine Tinte: hier steht nichts. */
   leer: boolean;
+  /** Dunkler Balken mit heller Schrift (Titelzeile). Für die Texterkennung umzukehren, siehe {@link zellBild}. */
+  dunkel?: true;
 }
 
 /**
@@ -519,6 +581,85 @@ function laeufe(m: Uint8Array, b: number, h: number, minWaagerecht: number, minS
 }
 
 /**
+ * Dünne Linien, auch wenn sie nur noch aus Punkten bestehen. Ein Kopierer oder
+ * ein Scanner im Schwarz-Weiß-Modus löst feine und graue Linien in Punktreihen
+ * auf; als zusammenhängender Lauf ({@link laeufe}) sind sie dann nicht mehr zu
+ * greifen. Hier darf ein Lauf Lücken bis `luecke` Pixel haben, solange er
+ * insgesamt zu mindestens `DICHTE` aus Tinte besteht — die Lücken werden im
+ * Ergebnis geschlossen.
+ *
+ * Damit Schrift nicht als Linie durchgeht (eine Textzeile ist auch eine Reihe
+ * von Tinte mit kleinen Lücken), zählt nur dünne Tinte: quer zur Laufrichtung
+ * höchstens `dicke` Pixel stark. Das nimmt die senkrechten Striche der
+ * Buchstaben aus der Suche nach waagerechten Linien und umgekehrt.
+ */
+function punktLinien(
+  m: Uint8Array, b: number, h: number,
+  minWaagerecht: number, minSenkrecht: number, luecke: number, dicke: number,
+): Uint8Array {
+  const DICHTE = 0.3;
+  const aus = new Uint8Array(b * h);
+  // Stärke der Tinte quer zur Laufrichtung, je Pixel.
+  const duennW = new Uint8Array(b * h); // dünn in der Senkrechten → Kandidat für waagerechte Linie
+  const duennS = new Uint8Array(b * h);
+  for (let x = 0; x < b; x++) {
+    let start = -1;
+    for (let y = 0; y <= h; y++) {
+      const an = y < h && m[y * b + x] === 1;
+      if (an && start < 0) start = y;
+      if (!an && start >= 0) {
+        if (y - start <= dicke) for (let i = start; i < y; i++) duennW[i * b + x] = 1;
+        start = -1;
+      }
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    let start = -1;
+    for (let x = 0; x <= b; x++) {
+      const an = x < b && m[y * b + x] === 1;
+      if (an && start < 0) start = x;
+      if (!an && start >= 0) {
+        if (x - start <= dicke) for (let i = start; i < x; i++) duennS[y * b + i] = 1;
+        start = -1;
+      }
+    }
+  }
+  // Ein Durchgang je Richtung: `n` Stellen entlang des Laufs, `quer` Nachbarreihen.
+  const durchgang = (
+    d: Uint8Array, laenge: number, reihen: number, min: number,
+    ort: (reihe: number, stelle: number) => number,
+  ): void => {
+    for (let r = 0; r < reihen; r++) {
+      let start = -1, letzte = -1, menge = 0;
+      const schliessen = (): void => {
+        const n = letzte - start + 1;
+        if (start >= 0 && n >= min && menge >= n * DICHTE) {
+          for (let i = start; i <= letzte; i++) {
+            const p = ort(r, i);
+            const nachbar = (r > 0 && d[ort(r - 1, i)]) || (r < reihen - 1 && d[ort(r + 1, i)]);
+            if (d[p] || !nachbar) aus[p] = 1;
+          }
+        }
+        start = -1;
+        menge = 0;
+      };
+      for (let i = 0; i < laenge; i++) {
+        const tinte = d[ort(r, i)] || (r > 0 && d[ort(r - 1, i)]) || (r < reihen - 1 && d[ort(r + 1, i)]);
+        if (!tinte) continue;
+        if (start >= 0 && i - letzte - 1 > luecke) schliessen();
+        if (start < 0) start = i;
+        letzte = i;
+        menge++;
+      }
+      schliessen();
+    }
+  };
+  durchgang(duennW, b, h, minWaagerecht, (y, x) => y * b + x);
+  durchgang(duennS, h, b, minSenkrecht, (x, y) => y * b + x);
+  return aus;
+}
+
+/**
  * Zerlegt ein entzerrtes Bild in Tabellen und Zellen.
  *
  * Alle Längen hängen an `e` = Bildbreite / 1000, damit dieselben Regeln für
@@ -532,6 +673,9 @@ export function raster(g: Grau): Raster {
   // 1. Linien: lange Läufe, die zu einem breiten Geflecht gehören. Das wirft
   //    Ausfüllstriche („____"), Kästchen und Handschrift wieder hinaus.
   const lang = laeufe(maske, b, h, Math.round(30 * e), Math.round(22 * e));
+  // Dazu Linien, die der Scanner in Punkte aufgelöst hat.
+  const punkte = punktLinien(maske, b, h, Math.round(30 * e), Math.round(22 * e), Math.round(5 * e), Math.round(3 * e) + 1);
+  for (let i = 0; i < lang.length; i++) if (punkte[i]) lang[i] = 1;
   const geflecht = komponenten(lang, b, h, true);
   const istTabelle = geflecht.liste.map((k) => k.x1 - k.x0 >= b * 0.2);
   const linien = new Uint8Array(b * h);
@@ -575,6 +719,37 @@ export function raster(g: Grau): Raster {
     tabelle.zellen.push({ x: f.x0, y: f.y0, b: fb, h: fh, tinte: menge, leer: menge < 20 * e * e });
   }
 
+  // 2b. Dunkle Balken mit heller Schrift (die Titelzeile „Erfassungsbogen …").
+  //     Für die Zellensuche sind sie Wand; als Zelle zählen sie trotzdem, weil
+  //     in der THW-Vorlage dort der Typ der Einheit steht.
+  //     Gemessen an einem weiten Umfeld: Im Fenster der Tintenmaske oben ist
+  //     das Innere einer großen dunklen Fläche nicht dunkler als ihre Umgebung.
+  const rk = Math.max(2, Math.round(3 * e));
+  const dunkelMaske = tinte(g, Math.round(150 * e), 0.4);
+  const maskenSumme = summenfeld(dunkelMaske, b, h);
+  const kern = new Uint8Array(b * h);
+  const voll = (2 * rk + 1) * (2 * rk + 1);
+  for (let y = rk; y < h - rk; y++) {
+    for (let x = rk; x < b - rk; x++) {
+      if (dunkelMaske[y * b + x] && rechteckSumme(maskenSumme, b, x - rk, y - rk, x + rk + 1, y + rk + 1) === voll) kern[y * b + x] = 1;
+    }
+  }
+  for (const k of komponenten(kern, b, h, false).liste) {
+    const kb = k.x1 - k.x0 + 1 + 2 * rk;
+    const kh = k.y1 - k.y0 + 1 + 2 * rk;
+    if (kb < 150 * e || kh < 14 * e || kh > 80 * e || k.flaeche < 0.35 * kb * kh) continue;
+    const x0 = k.x0 - rk, y0 = k.y0 - rk;
+    const tabelle = tabellen.find((t) => x0 + kb / 2 >= t.x && x0 + kb / 2 <= t.x + t.b && y0 + kh / 2 >= t.y && y0 + kh / 2 <= t.y + t.h);
+    if (!tabelle) continue;
+    const hell = kb * kh - rechteckSumme(maskenSumme, b, x0, y0, x0 + kb, y0 + kh);
+    // Die Innenflächen der hellen Buchstaben („o", „e") sind keine Zellen.
+    tabelle.zellen = tabelle.zellen.filter((z) => {
+      const mx = z.x + z.b / 2, my = z.y + z.h / 2;
+      return z.dunkel || mx < x0 || mx > x0 + kb || my < y0 || my > y0 + kh;
+    });
+    tabelle.zellen.push({ x: x0, y: y0, b: kb, h: kh, tinte: hell, leer: hell < 20 * e * e, dunkel: true });
+  }
+
   // 3. Zeilen bilden und die Form der Tabelle benennen.
   const aus: Tabelle[] = [];
   for (const t of tabellen.sort((p, q) => p.y - q.y)) {
@@ -613,6 +788,13 @@ export function ausschnitt(g: Grau, z: { x: number; y: number; b: number; h: num
   const d = new Uint8Array(b * h);
   for (let y = 0; y < h; y++) d.set(g.d.subarray((y0 + y) * g.b + x0, (y0 + y) * g.b + x0 + b), y * b);
   return { b, h, d };
+}
+
+/** Ausschnitt einer Zelle für die Texterkennung: knapp innerhalb der Linien, dunkle Balken umgekehrt (helle Schrift → dunkle). */
+export function zellBild(g: Grau, z: Zelle): Grau {
+  const a = ausschnitt(g, z, -4);
+  if (z.dunkel) for (let i = 0; i < a.d.length; i++) a.d[i] = 255 - a.d[i]!;
+  return a;
 }
 
 /**

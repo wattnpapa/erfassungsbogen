@@ -64,6 +64,10 @@ describe("Offline-Vorrat in zwei Stufen (R3-O3)", () => {
     expect(istNurAufAbruf("assets/tesseract-core-lstm.wasm-C0FQbkn0.js")).toBe(true);
     expect(istNurAufAbruf("assets/tesseract-core-simd-lstm.wasm-CiDsZTsk.js")).toBe(false);
     expect(istZusatz("assets/scan-ui-5OQQAlGK.js")).toBe(false);
+    // PDF als Eingabe: pdf.js und seine Bild-Entpacker ebenfalls in der zweiten Stufe.
+    expect(istZusatz("assets/scan-pdfjs-DC5GhHpL.js")).toBe(true);
+    expect(istZusatz("pdf/jbig2_nowasm_fallback.js")).toBe(true);
+    expect(istZusatz("assets/pdf-BKUD-2vy.js")).toBe(false);
     expect(istZusatz("scan-ocr-worker.js")).toBe(false);
     const { kern, umfang } = vorratAufteilen([
       { url: "index.html", revision: "1", size: 10 },

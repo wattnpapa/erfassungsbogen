@@ -60,6 +60,32 @@ function scanSprache(): Plugin {
   };
 }
 
+/**
+ * pdf.js („Papierbogen einlesen" aus einer PDF, src/app/scan-pdf.ts) lädt die
+ * Entpacker für JBIG2 und JPEG 2000 erst, wenn eine Datei sie braucht, und
+ * zwar unter festem Namen aus einem Ordner. Hier landen deshalb die beiden
+ * JavaScript-Fassungen unverändert unter pdf/. Die WebAssembly-Fassungen
+ * bleiben draußen: die Desktop-App (file://) könnte sie nicht holen.
+ */
+const PDF_ENTPACKER = ["jbig2_nowasm_fallback.js", "openjpeg_nowasm_fallback.js"];
+function pdfEntpacker(): Plugin {
+  const quelle = (name: string): string => fileURLToPath(new URL(`./node_modules/pdfjs-dist/wasm/${name}`, import.meta.url));
+  return {
+    name: "eeb-pdf-entpacker",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = /^\/pdf\/([^/?]+)/.exec(req.url ?? "")?.[1];
+        if (!name || !PDF_ENTPACKER.includes(name)) return next();
+        res.setHeader("Content-Type", "text/javascript");
+        res.end(readFileSync(quelle(name)));
+      });
+    },
+    generateBundle() {
+      for (const name of PDF_ENTPACKER) this.emitFile({ type: "asset", fileName: `pdf/${name}`, source: readFileSync(quelle(name)) });
+    },
+  };
+}
+
 function sitemap(): Plugin {
   // Die Wurzel liefert Vite; dort liegen public/ und die Git-Historie, aus der
   // das Skript die lastmod-Daten liest.
@@ -283,6 +309,7 @@ export default defineConfig({
     react(),
     bauStempel(),
     scanSprache(),
+    pdfEntpacker(),
     sitemap(),
     inlineCssMinify(),
     fontCssInline(),
@@ -366,8 +393,16 @@ export default defineConfig({
             // ignoreVary: Der Vorrat holt die Dateien mit fetch, gebraucht werden sie
             // als Skript (import, importScripts). Schickt der Server „Vary: Origin",
             // fände der Cache sie sonst offline nicht wieder.
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(?:tesseract-core-|worker\.min-|scan-sprache-)[^/]+\.js$/.test(url.pathname),
+            // Ebenso pdf.js für PDF-Dateien (scan-pdfjs-…).
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(?:tesseract-core-|worker\.min-|scan-sprache-|scan-pdfjs-)[^/]+\.js$/.test(url.pathname),
             handler: "CacheFirst",
+            options: { cacheName: "eeb-zusatz", expiration: { maxEntries: 1500 }, matchOptions: { ignoreVary: true } },
+          },
+          {
+            // Bild-Entpacker von pdf.js (pdfEntpacker oben): fester Name ohne
+            // Hash, darum im Hintergrund auffrischen.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/pdf\/[^/]+\.js$/.test(url.pathname),
+            handler: "StaleWhileRevalidate",
             options: { cacheName: "eeb-zusatz", expiration: { maxEntries: 1500 }, matchOptions: { ignoreVary: true } },
           },
           {

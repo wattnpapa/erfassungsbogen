@@ -2628,7 +2628,7 @@ function AppInhalt() {
                   gegenlesen und übernehmen (scan-fenster.tsx). */}
               <button type="button" className="mit-zusatz" onClick={() => setScanOffen(true)} aria-describedby="start-scan-zusatz">
                 Papierbogen einlesen…
-                <span className="knopf-zusatz" id="start-scan-zusatz" aria-hidden="true">Foto oder Scan, wenn der QR-Code fehlt</span>
+                <span className="knopf-zusatz" id="start-scan-zusatz" aria-hidden="true">Foto, Scan oder PDF, wenn der QR-Code fehlt</span>
               </button>
               {/* Die Papier-Reserve für die eigene Einheit, bevor man sie
                   braucht: stand nur als Fußzeilen-Link unter „Projekt“, bei

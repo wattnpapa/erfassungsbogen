@@ -15,7 +15,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { kopfZuordnen, seitenStruktur, type KopfFeld, type KopfZelle } from "../src/app/scan-felder";
-import { ausschnitt, bogenLesen, einzeilig, fuerTexterkennung, texterkennungFaktor, type Grau, type Tabelle } from "../src/app/scan-bild";
+import { bogenLesen, zellBild, einzeilig, fuerTexterkennung, texterkennungFaktor, type Grau, type Tabelle } from "../src/app/scan-bild";
 
 const ordner = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? ".cache/scan-testbilder";
 const mitOcr = !process.argv.includes("--ohne-ocr");
@@ -120,7 +120,7 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
       const faktor = texterkennungFaktor(erg.bild.b);
       const text = async (z: Tabelle["zeilen"][number][number]): Promise<string> => {
         const png = execFileSync("convert", ["pgm:-", "-bordercolor", "white", "-border", "20", "png:-"], {
-          input: pgm(fuerTexterkennung(ausschnitt(erg.bild, z, -4), faktor)),
+          input: pgm(fuerTexterkennung(zellBild(erg.bild, z), faktor)),
         });
         await w.setParameters({
           tessedit_pageseg_mode: einzeilig(z, erg.bild.b) ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK,

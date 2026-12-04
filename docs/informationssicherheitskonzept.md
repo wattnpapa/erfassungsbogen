@@ -377,6 +377,9 @@ connect-src 'self' file: https://erfassungsbogen.goatcounter.com
   eigenen Ursprungs (`scan-ocr-worker.js`), kein `blob:`-Skript; er lädt den
   Tesseract-Worker nur vom eigenen Ursprung nach und lehnt jeden `fetch` ab,
   der nicht die Frage nach dem mitgelieferten Sprachmodell ist.
+  pdf.js (PDF als Eingabe für Papierbögen) braucht keine eigene Freigabe: Es
+  kommt ohne `eval` und in dieser Einbindung ohne WebAssembly und ohne Worker
+  aus; seine Skripte liefert `'self'`.
   Geladen werden kann nur, was `'self'` liefert.
 - `style-src` behält `'unsafe-inline'` bewusst, weil React `style`-Attribute an
   Elementen setzt.
@@ -454,10 +457,17 @@ entscheidet der Nutzer (DSFA 5.8).
   durchlaufen danach dieselben Wege wie jeder andere Bogen (Prüfung,
   CSV-Formel-Abwehr, `winAnsiText`). Fehler meldet der Leser als ganzen Satz,
   nie als Parser-Text.
-- **Foto oder Scan eines Papierbogens** („Papierbogen einlesen…",
+- **Foto, Scan oder PDF eines Papierbogens** („Papierbogen einlesen…",
   `src/app/scan-ui.tsx`): Bilddatei höchstens 40 MB; geöffnet wird sie vom
   Bilddecoder des Browsers (`createImageBitmap`), gerechnet mit höchstens
-  4 200 px Kantenlänge. Blattsuche und Feldraster (`scan-bild.ts`) sind reine
+  4 200 px Kantenlänge. Eine PDF (höchstens 150 MB) öffnet pdf.js
+  (`src/app/scan-pdf.ts`) im Fenster und rechnet höchstens acht Seiten je Zug
+  mit 3 300 px Kantenlänge zu Bildern; von der PDF wird nur das Seitenbild
+  benutzt, kein Text, kein Formularwert und kein Anhang. XFA-Formulare sind
+  abgeschaltet, eingebettetes JavaScript führt pdf.js nicht aus, eine PDF mit
+  Kennwort wird abgelehnt, und pdf.js lädt nichts aus dem Netz nach (kein
+  `fetch`, keine Schrift- oder Farbprofildateien). Die Entpacker für JBIG2 und
+  JPEG 2000 kommen bei Bedarf als JavaScript vom eigenen Ursprung (`pdf/`). Blattsuche und Feldraster (`scan-bild.ts`) sind reine
   Rechnung auf Graustufen. Gedruckte Schrift liest Tesseract als WebAssembly in
   einem Worker auf dem Gerät (`scan-texterkennung.ts`); Rechenkern, Worker und
   Sprachmodell stammen aus dem eigenen Bundle, nichts wird nachgeladen oder im
@@ -627,7 +637,7 @@ ORP.1 Organisation, INF.1 Gebäude) sind nicht Gegenstand dieses Dokuments.
 | Signierte/verifizierbare Auslieferungspakete | Teilweise erfüllt | Android-APK mit dem Keystore aus den CI-Secrets signiert. Windows-Installer (NSIS) und Linux-Pakete entstehen in `release.yml` ohne Code-Signatur. macOS-Signatur und -Notarisierung sind vorgesehen und greifen nur mit hinterlegten Secrets; der macOS-Job ist stillgelegt (`if: false`) |
 | Versionierte, nachvollziehbare Abhängigkeiten | Erfüllt | `package-lock.json` je Teilprojekt/Submodul, Versionen gepinnt; Submodule über `file:` eingebunden |
 | Regelmäßige Prüfung auf bekannte Schwachstellen in Abhängigkeiten (SCA) | Erfüllt | `.github/dependabot.yml`: wöchentlich montags über npm und GitHub-Actions, `@bos/*` ausgenommen (Submodule). `npm audit --omit=dev --audit-level=high` blockiert in `ci.yml` und `release.yml` über die Laufzeit-Abhängigkeiten; `npm audit` über das Bau-/Testwerkzeug läuft als Hinweis ohne Blockade. Transitive Schwachstellen ohne direkten Fix werden über gezielte `overrides` in `package.json` geschlossen (glob, minimatch; beide Bau-/Testwerkzeug) |
-| Mitgelieferte Fremdbausteine mit eigenem Laufzeitcode | Erfüllt | Die Texterkennung für Papierbögen bringt `tesseract.js`, `tesseract.js-core` (WebAssembly) und das Sprachmodell `@tesseract.js-data/deu` als gepinnte npm-Abhängigkeiten mit; sie stehen in SBOM und `npm audit`, werden aus dem eigenen Bundle ausgeliefert und nie von einem CDN geholt (Kern, Worker und Sprachmodell sind in `scan-texterkennung.ts` fest auf eigene Dateien gelegt) |
+| Mitgelieferte Fremdbausteine mit eigenem Laufzeitcode | Erfüllt | Die Texterkennung für Papierbögen bringt `tesseract.js`, `tesseract.js-core` (WebAssembly) und das Sprachmodell `@tesseract.js-data/deu` als gepinnte npm-Abhängigkeiten mit; sie stehen in SBOM und `npm audit`, werden aus dem eigenen Bundle ausgeliefert und nie von einem CDN geholt (Kern, Worker und Sprachmodell sind in `scan-texterkennung.ts` fest auf eigene Dateien gelegt). Für PDF-Dateien kommt `pdfjs-dist` (pdf.js, Mozilla) dazu, auf eine feste Version gelegt; es verarbeitet fremde Dateien und gehört deshalb zu den Abhängigkeiten, deren Sicherheitsmeldungen zeitnah einzuspielen sind (Dependabot, `npm audit`) |
 | Stückliste der ausgelieferten Software (SBOM) | Erfüllt | `npm run sbom` (`scripts/sbom.ts`) erzeugt CycloneDX 1.6 aus den fünf `package-lock.json`; in CI und Release als Artefakt |
 | Absicherung der CI-Actions | Erfüllt | Die einzige Fremd-Action außerhalb von `actions/*` mit Schreibrecht (`softprops/action-gh-release`) ist auf einen Commit-Hash gepinnt; Dependabot hebt Hash und Versionskommentar gemeinsam |
 | Dokumentierter Meldeweg für Schwachstellen | Erfüllt | `SECURITY.md` im Hauptrepository: Geltungsbereich (Hauptrepo + die vier `vendor/`-Submodule), Private Vulnerability Reporting auf GitHub bzw. E-Mail, angestrebte Fristen (7 Tage Eingangsbestätigung, 30 Tage Einschätzung, Veröffentlichung nach Fix bzw. spätestens nach 90 Tagen) |
@@ -664,7 +674,7 @@ Anmerkungen zur Lieferkette:
 | # | Gefährdung | Betroffenes Zielobjekt | Eintrittswahrscheinlichkeit | Schadenshöhe | Gesamt |
 | --- | --- | --- | --- | --- | --- |
 | R1 | Verlust/Diebstahl eines Geräts mit ungesperrtem Zugriff | D1–D4 (alle lokalen Daten, einschließlich Personalstamm D2q und Altbestand) | Mittel (Einsatzgeräte werden im Feld mitgeführt) | Hoch (Zugriff auf lokal gespeicherte Bögen, Vorlagen, Personalstamm, Absenderkarte, Signaturschlüssel); begrenzt durch die Datenschutzfrist, nach der Personaldaten in Bögen nur aus den letzten 90 Tagen vorliegen — Vorlagen und Personalstamm sind davon ausgenommen | **Hoch** |
-| R2 | Dekomprimierungs-Angriff über präparierte Importdaten (QR, Link, Datei, Word, .xlsx) | A1–A4 (Anwendungsverfügbarkeit) | Sehr niedrig (alle Eingänge entpacken mit Obergrenze: 4 MiB, Word 8 MiB, Personalstamm 40 MB; Dateigrößen begrenzt) | Niedrig (Abbruch mit Fehlermeldung; kein Datenabfluss) | Sehr niedrig |
+| R2 | Dekomprimierungs-Angriff über präparierte Importdaten (QR, Link, Datei, Word, .xlsx) | A1–A4 (Anwendungsverfügbarkeit) | Sehr niedrig (alle Eingänge entpacken mit Obergrenze: 4 MiB, Word 8 MiB, Personalstamm 40 MB; Dateigrößen begrenzt; eine PDF für „Papierbogen einlesen" höchstens 150 MB und acht Seiten je Zug) | Niedrig (Abbruch mit Fehlermeldung; kein Datenabfluss) | Sehr niedrig |
 | R3 | Diebstahl/Auslesen des unverschlüsselten privaten Signaturschlüssels (Gerätespeicher oder Sicherungsdatei) | D4, K1 (Vertrauenskette) | Niedrig (setzt Gerätezugriff, Zugriff auf eine Sicherungsdatei oder eine weitere Schwachstelle voraus) | Mittel (Signieren im Namen des Geräts möglich) — durch den Austausch des Schlüssels (M3) auf die Zeit bis zum Bemerken und den Abgleich der neuen Kurzform begrenzbar | Niedrig-Mittel |
 | R4 | Cross-Site-Scripting trotz CSP | A1 (Web-App) | Niedrig (`script-src` gibt Inline-Skripte nur per Hash frei; Restfläche ist `style-src 'unsafe-inline'`) | Mittel (potenziell Zugriff auf `localStorage`-Inhalte des Tabs) | Niedrig |
 | R5 | Kompromittierte oder manipulierte Build-/Update-Kette | B1–B5, A2/A3 | Niedrig | Hoch (Verteilung manipulierter Software an alle Nutzer der Plattform; Windows- und Linux-Pakete tragen keine Code-Signatur, an der ein Empfänger die Herkunft prüfen könnte) | Mittel-Hoch |
@@ -745,7 +755,7 @@ Quellcode und dessen Code-Kommentare/Dokumentation:
 - `vendor/eeb-format/src/signatur.ts`, `src/app/geraete-schluessel.ts` — Schlüsselerzeugung, Signatur, Speicherung
 - `vendor/eeb-format/src/codec.ts`, `model.ts`, `datenschutzfrist.ts` — Payload-Format, Schema, Datenschutzfrist
 - `src/app/hilfen.ts`, `bogen-pruefung.ts`, `word-bogen.ts`, `personalstamm-import.ts` — Entpack-Grenzen, Eingangsprüfung, Importwege
-- `src/app/scan-ui.tsx`, `scan-bild.ts`, `scan-felder.ts`, `scan-bogen.ts`, `scan-texterkennung.ts`, `public/scan-ocr-worker.js` — Papierbogen aus Foto oder Scan einlesen, Texterkennung auf dem Gerät
+- `src/app/scan-ui.tsx`, `scan-bild.ts`, `scan-felder.ts`, `scan-bogen.ts`, `scan-texterkennung.ts`, `scan-pdf.ts`, `scan-pdfjs.ts`, `public/scan-ocr-worker.js` — Papierbogen aus Foto, Scan oder PDF einlesen, Texterkennung auf dem Gerät
 - `src/app/csv.ts`, `bogen-csv.ts`, `pdf.ts` — Exportformate und deren Absicherung
 - `src/app/sicherung.ts`, `vorlagen.ts`, `entwurf.ts`, `unlesbar.ts`, `datenschutz-uhr.ts`, `uhr-korrektur.ts` — Datensicherung, Löschwege, Papierkorb, Fristen
 - `src/app/meldekopf-app.ts`, `meldekopf-altbestand.ts`, `meldekopf-weg.tsx` — Verweis auf die Meldekopf-App, Altbestand
