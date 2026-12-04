@@ -1,7 +1,7 @@
 /**
  * Papier-Befunde der Runde 5 (R5-A2, A3, A6, A7, A8, A9): Kopfzeile jeder
  * Folgeseite mit Einheit und Blattzahl (Seite 1 ohne Randzeile); Fahrzeugblöcke ohne
- * Seitenumbruch; Beiblatt-Hinweis und Luft im Blanko; Lageblatt nach Nr.
+ * Seitenumbruch; Luft im Blanko; Lageblatt nach Nr.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -80,12 +80,12 @@ describe("Einzel-PDF: Kopfzeile der Folgeseiten (R5-A3)", () => {
   }, 30_000);
 });
 
-describe("Blanko: Beiblatt, Luft, Platz für „Sonstiges“ (R5-A6, R5-A7)", () => {
-  it("bleibt bei zwei Seiten, nennt das Beiblatt, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
+describe("Blanko: Luft, Platz für „Sonstiges“ (R5-A6, R5-A7)", () => {
+  it("bleibt bei zwei Seiten, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
     const dd = pdfDokument(leererBogen(), null, BLANKO_ZEILEN);
     const roh = JSON.stringify(dd.content);
     expect(roh).not.toContain("Blatt ____ von ____");
-    expect(roh).toContain("Beiblatt");
+    expect(roh).not.toContain("Beiblatt");
     expect(seitenZahl(await pdfBytes(dd))).toBe(2);
     const kopf2 = JSON.stringify((dd.header as (s: number) => unknown)(2));
     expect(kopf2).toContain("Einheit: ____");
