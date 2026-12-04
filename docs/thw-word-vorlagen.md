@@ -103,4 +103,6 @@ Aus derselben Vorlage stammt das Raster des App-PDFs (`pdf-dokument.ts`,
 Konstanten `RASTER`, `BOGEN_RAENDER`, `ZEILE_HOCH`, `ZEILE_PERSONAL`):
 Rahmen 474,9 pt breit ab x = 74,4 pt, oben ab 41 pt, Linien 0,5 pt,
 Kopfzeilen 28,35 pt, Personalzeilen 19,85 pt, Titelbalken in #003399, rechts
-im Titel beim THW die Wortbildmarke aus der Vorlage (`pdf-logo-thw.ts`).
+im Titel beim THW die Wortbildmarke aus der Vorlage (`pdf-logo-thw.ts`). Links
+im Titel druckt die Vorlage das Kurzzeichen der Einheit, das App-PDF an
+derselben Stelle ihr taktisches Zeichen.

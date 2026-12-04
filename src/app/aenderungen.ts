@@ -22,7 +22,7 @@ export interface Aenderung {
  */
 export const MONATE: Readonly<Record<string, string>> = {
   "2026-12":
-    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto oder Scan einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
+    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto oder Scan einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile der App und auf allen Themenseiten steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -41,12 +41,16 @@ export const AENDERUNGEN: readonly Aenderung[] = [
     punkte: [
       "Neu auf der Startseite: „Papierbogen einlesen…“. Aus einem Foto oder Scan eines ausgefüllten Bogens ohne lesbaren QR-Code sucht die App das Blatt, richtet es gerade und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld. Handschrift tippt man daneben ab, gedruckte Schrift liest die App vor und markiert, was sie unsicher gelesen hat. Übernommen wird erst nach dem Gegenlesen. Das Foto bleibt auf dem Gerät, die Funktion arbeitet ohne Internet.",
       "„Papierbogen einlesen“ richtet jetzt auch hochkant aufgenommene Handyfotos gerade und erkennt die Personalzeilen vollständig, auch unter dem Wasserzeichen „ÜBUNG“. Vorher stand der Bogen bei großen Fotos schief, und Funktion und Name fehlten als Felder.",
+      "PDF: Links oben im Titelbalken steht jetzt das taktische Zeichen der Einheit statt ihrer Abkürzung, bei allen Organisationen. Meldet der Bogen eine Einzelperson, etwa eine Fachberaterin, ist es die Raute der Person mit ihrer Funktion. Der Blanko-Vordruck behält dort das Feld „Einheit:“ zum Ausfüllen.",
+      "Im Blanko-Vordruck steht vor den Fahrzeugen nur noch das Grundzeichen „Fahrzeug“ ohne Räder. So zeichnet man selbst dazu, ob es ein Kraftfahrzeug oder ein Anhänger ist. Das vierte Feld bleibt ganz frei, etwa für ein Boot. Der Wunsch kam aus dem OV Saarwellingen.",
+      "Auf dem PDF eines Bogens und auf dem Blanko-Vordruck gibt es keine Zeilen mehr, in die der Meldekopf Nummer, Eingang, Zug, Abrücken und „übertragen“ einträgt. Die Folgeseiten nennen im Rand nur noch Einheit und Blattzahl. Der Blanko-Vordruck beginnt direkt mit dem Bogen: Der Kasten darüber mit dem Kästchen „Übung“, dem Hinweis zum Beiblatt und der Linie „Blatt … von …“ ist entfallen.",
     ],
   },
   {
     datum: "2026-12-03",
     punkte: [
       "In der Fußzeile neben dem Namen des Autors steht jetzt ein gelber „Buy me a coffee“-Knopf. Er öffnet buymeacoffee.com erst beim Antippen; vorher lädt die App von dort nichts.",
+      "Den „Buy me a coffee“-Knopf gibt es auch unten auf allen Themenseiten der Website. In der Android-Anmutung war seine Schrift zuerst blau statt schwarz; das ist behoben.",
       "In der Fußzeile stehen „Namen verbergen“ und die Sperre für Bildschirmfotos wieder als lesbare Zeile mit Erklärung darunter. Vorher brach die Beschriftung neben dem Kästchen Buchstabe für Buchstabe um.",
     ],
   },

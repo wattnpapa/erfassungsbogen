@@ -83,7 +83,7 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
     const p = art(erg.raster.tabellen, "personal");
     const q = art(erg.raster.tabellen, "qualifikation");
     const s = art(erg.raster.tabellen, "freitext");
-    erwarte(p?.zeilen.length === 24 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 23 Zeilen, 4 Spalten");
+    erwarte(p?.zeilen.length === 21 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 20 Zeilen, 4 Spalten");
     erwarte(q?.zeilen.length === 7 && q.zeilen[0]!.length === 2, "Qualifikationen: Kopfzeile + 6 Zeilen, 2 Spalten");
     erwarte(s?.zeilen.length === 3, "Sonstiges: 3 Zeilen");
     erwarte(!!p && beschrieben(p) === 8, "Personal: Kopfzeile + 7 Zeilen beschrieben, der Rest leer");
@@ -97,9 +97,9 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
   const erg = lesen("blanko-foto-1.jpg");
   if (erg) {
     const p = art(erg.raster.tabellen, "personal");
-    erwarte(p?.zeilen.length === 3 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 2 Zeilen, 4 Spalten");
+    erwarte(p?.zeilen.length === 6 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 5 Zeilen, 4 Spalten");
     erwarte(!!p && beschrieben(p) === 1, "Personal: nur die Kopfzeile trägt Text");
-    erwarte(erg.raster.tabellen.filter((t) => t.art === "kopf").length >= 2, "Meldekopf-Kasten und Kopftabelle erkannt");
+    erwarte(erg.raster.tabellen.some((t) => t.art === "kopf"), "Kopftabelle erkannt");
   }
 }
 

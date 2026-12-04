@@ -16,6 +16,7 @@ import {
   type Zeichenfarbe as Zeichenfarbvariante,
   type Zeichenorganisation,
 } from "@bos/taktische-zeichen/zeichen";
+import { TZ_SYMBOLE } from "@bos/taktische-zeichen/symbole";
 
 /**
  * Bogen-Organisation → Zeichenbereich der Sammlung. Mehrere Organisationen
@@ -60,6 +61,17 @@ export function fahrzeugSymbolSvg(f: Fahrzeug, org: OrganisationsTyp): string {
 }
 
 /**
+ * Grundzeichen „Fahrzeug“ (DV 102) ohne Räder, Kufen oder Deichsel — für den
+ * Blanko-Vordruck. Wer den Bogen von Hand ausfüllt, zeichnet selbst dazu, was
+ * das Fahrzeug ist: zwei Räder für das Kraftfahrzeug, eines mit Deichsel für
+ * den Anhänger (Rückmeldung OV Saarwellingen, 12/2026). Das fertige Zeichen
+ * „Kraftfahrzeug“ ließ dafür keinen Platz.
+ */
+export function fahrzeugGrundzeichenSvg(): string {
+  return TZ_SYMBOLE["Fahrzeuge/Fahrzeug"] ?? "";
+}
+
+/**
  * Taktisches Zeichen der Einheit selbst (taktische Formation, DV 102) — der
  * „Avatar" der Einheit in der Oberfläche.
  *
@@ -82,6 +94,34 @@ export function einheitSymbolSvg(e: Einheit, personal?: readonly Person[]): stri
     name: vokabText(e.einheitsTyp, tabelle, "name").trim(),
     thwCode: e.organisation === OrganisationsTyp.THW ? e.einheitsTyp?.code : undefined,
   });
+}
+
+/**
+ * Ausschnitte der 256er-Zeichenfläche, in denen das Zeichen tatsächlich steht
+ * (nachgemessen über alle Einheitenzeichen der Sammlung: x 10–246, y 14–192;
+ * die Raute der Person: 64–192), jeweils mit 4 Einheiten Rand für die Striche.
+ */
+const AUSSCHNITT_FORMATION = { x: 6, y: 10, breite: 244, hoehe: 186 };
+const AUSSCHNITT_PERSON = { x: 60, y: 60, breite: 136, hoehe: 136 };
+
+/**
+ * Zeichen der Einheit bzw. der Einzelperson, auf seinen Inhalt beschnitten —
+ * für den Titelbalken des PDF. Die Sammlung zeichnet jedes Zeichen in ein
+ * Quadrat mit viel Rand; in der 26 pt hohen Titelzeile bliebe davon ein
+ * Zeichen von 15 pt Höhe. `hoehe` in pt, die Breite folgt dem Ausschnitt.
+ */
+export function einheitSymbolKnapp(
+  e: Einheit,
+  personal: readonly Person[] | undefined,
+  hoehe: number,
+): { svg: string; width: number; height: number } {
+  const a = e.einzelperson ? AUSSCHNITT_PERSON : AUSSCHNITT_FORMATION;
+  const kopf = `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="${a.x} ${a.y} ${a.breite} ${a.hoehe}">`;
+  return {
+    svg: einheitSymbolSvg(e, personal).replace(/<svg\b[^>]*>/, kopf),
+    width: Math.round(((hoehe * a.breite) / a.hoehe) * 10) / 10,
+    height: hoehe,
+  };
 }
 
 export { svgDataUrl } from "@bos/taktische-zeichen/zeichen";

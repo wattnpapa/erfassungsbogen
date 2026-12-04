@@ -52,7 +52,7 @@ import { betriebsstoffText } from "./auswertung";
 import { type AngabenSeit } from "./angaben-alter";
 import { ANONYM_PERSONAL_SATZ, codeGueltigBisText } from "./anonym-hinweis";
 import { anfuehrung } from "./typografie";
-import { fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
+import { einheitSymbolKnapp, fahrzeugGrundzeichenSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
 import { sitzplaetzeRichtwert } from "@bos/vokabulare/sitzplaetze";
 import { orgFarbePapier } from "./org-farben";
 import { THW_LOGO_BREITE, THW_LOGO_HOEHE, THW_LOGO_JPEG } from "./pdf-logo-thw";
@@ -1002,27 +1002,25 @@ function vermerkKasten(
 /**
  * Kopfzeile jeder Bogenseite, im oberen Seitenrand (R5-A2, R5-A3). Der Rand
  * liegt ohnehin leer; die Zeile kostet dem Satz keine Höhe und damit keine
- * Seite. Auf Seite 1 steht der Platz, auf dem der Meldekopf „angenommen,
- * Nr., übertragen“ quittiert — bisher nur auf dem Blanko. Auf jeder Folgeseite
- * stehen Nr. und Einheit: Eine verrutschte Seite 2 war sonst eine Namensliste
- * ohne Absender.
+ * Seite. Seite 1 bleibt im Rand leer, sie trägt die Einheit ohnehin im Kopf des
+ * Bogens. Auf jeder Folgeseite stehen Einheit und Blattzahl: Eine verrutschte
+ * Seite 2 war sonst eine Namensliste ohne Absender.
  */
 // 16 pt = 5,6 mm vom Papierrand: Viele Drucker lassen oben 3 bis 5 mm unbedruckt (R6-A2; vorher 6 pt = 2 mm).
 const RAND_ZEILE_Y = 16;
 const NAME_IM_KOPF_MAX = 62;
-const UEBERTRAGEN_KURZ = `übertragen ${kasten(false)} von ______ um ____:____ Uhr`;
 
-/** Mit Rahmen und fett (Seite 1: der Platz zum Quittieren), sonst eine schlichte Zeile. */
-function randZeile(text: string, rahmen: boolean): Content {
+/** Schlichte Zeile im oberen Seitenrand. */
+function randZeile(text: string): Content {
   return {
     margin: [BOGEN_RAENDER[0], RAND_ZEILE_Y, BOGEN_RAENDER[2], 0],
     table: {
       widths: ["*"],
-      body: [[{ text, fontSize: 7.5, bold: rahmen, noWrap: true }]],
+      body: [[{ text, fontSize: 7.5, noWrap: true }]],
     },
     layout: {
-      hLineWidth: () => (rahmen ? 0.5 : 0),
-      vLineWidth: () => (rahmen ? 0.5 : 0),
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
       paddingTop: () => 0.5,
       paddingBottom: () => 0.5,
       paddingLeft: () => 4,
@@ -1039,28 +1037,12 @@ function kopfName(name: string): string {
 }
 
 /**
- * Kopfzeile einer Bogenseite. `nummer` aus dem Meldekopf (Sammel-PDF) oder
- * Ausfülllinie (Einzel-PDF, Blanko). `blatt`/`von`: Seite dieses Bogens.
+ * Kopfzeile einer Bogenseite: leer auf Blatt 1, ab Blatt 2 Einheit und
+ * Blattzahl. `blatt`/`von`: Seite dieses Bogens.
  */
-function bogenKopfzeile(
-  einheit: string,
-  nummer: number | undefined,
-  blatt: number,
-  von: number,
-): Content {
-  const nr = nummer != null ? `Nr. ${nummer}` : "Nr. ______";
-  if (blatt === 1) {
-    return randZeile(
-      nummer != null
-        ? `${nr}  ·  ${kopfName(einheit)}  ·  Blatt 1 von ${von}  ·  ${UEBERTRAGEN_KURZ}`
-        : `Meldekopf:  ${nr}  ·  eingegangen ____________ um ____:____ Uhr  ·  ${UEBERTRAGEN_KURZ}`,
-      true,
-    );
-  }
-  return randZeile(
-    `${nr}  ·  ${kopfName(einheit)}  ·  Blatt ${blatt} von ${von} dieses Bogens`,
-    false,
-  );
+function bogenKopfzeile(einheit: string, blatt: number, von: number): Content {
+  if (blatt === 1) return { text: "" };
+  return randZeile(`${kopfName(einheit)}  ·  Blatt ${blatt} von ${von} dieses Bogens`);
 }
 
 
@@ -1325,52 +1307,6 @@ function qrBlock(
 }
 
 /**
- * Kasten oben auf dem Vordruck: was der Meldekopf auf das Papier schreibt —
- * Eingang, Nummer, Zug, Übung, und der Haken „ins Gerät übertragen“. Auf dem
- * Vordruck fehlte beides: Nach einer Papierphase tippen zwei Helfer denselben
- * Stapel ab oder ein Blatt bleibt liegen, und ein handschriftlicher
- * Übungsbogen wird in einer echten Lage mitgezählt (Audit Runde 4, R4-A4).
- * Die Felder entsprechen dem Kasten „Stand am Meldekopf“ der Sammel-PDF.
- */
-function blankoMeldekopf(z: BlankoZeilen): Content {
-  return {
-    table: {
-      widths: ["*"],
-      body: [
-        [
-          {
-            stack: [
-              {
-                text: "Meldekopf:   Nr. ______   ·   eingegangen am ____________  um ____:____ Uhr   ·   Zug / Verband: ________________",
-              },
-              // „abgerückt am … um …" neben „eingegangen": Rückt die Einheit ab, während das Gerät aus ist, steht die
-              // Uhrzeit auf ihrem Blatt statt nur auf dem Meldeblock (R11-A2).
-              {
-                // Zwei Zeilen: Mit gezeichneten Kästchen (pdf-kaestchen.ts) bricht eine Zeile nur am Ende sauber um.
-                text: `${kasten(false)} ÜBUNG (kein Einsatz)  ·  abgerückt am __________ um ____:____ Uhr\nins Gerät übertragen ${kasten(false)} von ______ um ____:____ Uhr`,
-                margin: [0, 5, 0, 0],
-              },
-              // Beiblatt (R5-A6): Der Vordruck fasst 4 Fahrzeuge und 6 Qualifikationen. Mehr gehört
-              // auf einen zweiten Vordruck mit gleicher Einheit und Nr., nicht an den Rand.
-              {
-                text: `Blatt ____ von ____   ·   Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen, dort Einheit und Nr. eintragen und hier die Blattzahl nachtragen.`,
-                bold: false,
-                fontSize: 7.5,
-                lineHeight: 1.25,
-                margin: [0, 5, 0, 0],
-              },
-            ],
-            bold: true,
-            margin: [0, 3, 0, 3],
-          },
-        ],
-      ],
-    },
-    margin: [0, 0, 0, 6],
-  };
-}
-
-/**
  * Zeilenzahlen des Blanko-Vordrucks (leerer Bogen zum Ausfüllen mit der Hand).
  * Die Anzahl ist bewusst nicht fest verdrahtet: wie viele Fahrzeug- und
  * Personalzeilen sinnvoll sind, hängt am Papierformat und nicht am Layoutcode.
@@ -1584,7 +1520,9 @@ export function pdfDokument(
   ]);
 
 
-  const fahrzeugBlock = (f: Fahrzeug, leer = !!blanko): Content => {
+  // `zeichen`: nur im Vordruck gesetzt. "grund" druckt das Grundzeichen ohne
+  // Räder zum Ergänzen von Hand, "ohne" lässt das Feld ganz frei.
+  const fahrzeugBlock = (f: Fahrzeug, leer = !!blanko, zeichen?: "grund" | "ohne"): Content => {
     const stan =
       leer || f.stanKonform != null
         ? `Ausstattung nach StAN: ja ${kasten(!leer && f.stanKonform === true)} / nein ${kasten(!leer && f.stanKonform === false)}\n`
@@ -1606,20 +1544,22 @@ export function pdfDokument(
         heights: [hoch(ZEILE_HOCH), hoch(ZEILE_FAHRZEUG_UNTEN)],
         body: [
           [
-            {
-              // Taktisches Zeichen (DV 102), zeilenübergreifend links und wie in
-              // der Vorlage mittig im 85 pt hohen Block.
-              svg: fahrzeugSymbolSvg(f, org),
-              width: 50,
-              rowSpan: 2,
-              alignment: "center",
-              margin: (dicht ? [2, 6, 2, 6] : [2, 20, 2, 6]) as [
-                number,
-                number,
-                number,
-                number,
-              ],
-            },
+            zeichen === "ohne"
+              ? { text: "", rowSpan: 2 }
+              : {
+                  // Taktisches Zeichen (DV 102), zeilenübergreifend links und wie in
+                  // der Vorlage mittig im 85 pt hohen Block.
+                  svg: zeichen === "grund" ? fahrzeugGrundzeichenSvg() : fahrzeugSymbolSvg(f, org),
+                  width: 50,
+                  rowSpan: 2,
+                  alignment: "center",
+                  margin: (dicht ? [2, 6, 2, 6] : [2, 20, 2, 6]) as [
+                    number,
+                    number,
+                    number,
+                    number,
+                  ],
+                },
             // Im Vordruck stehen hier die Feldnamen — sonst wäre die Zeile eine
             // beschriftungslose Leerzeile, in der niemand weiß, was hingehört.
             feld(
@@ -1676,8 +1616,15 @@ export function pdfDokument(
     };
   };
   const fahrzeuge: Content[] = blanko
-    ? Array.from({ length: blanko.fahrzeuge }, () =>
-        fahrzeugBlock(BLANKO_FAHRZEUG),
+    ? // Grundzeichen ohne Räder, damit man Kraftfahrzeug oder Anhänger selbst
+      // einzeichnet; der letzte Block bleibt ganz frei, etwa für ein Boot, das
+      // ein anderes Grundzeichen hat. Ein einzelner Block behält sein Zeichen.
+      Array.from({ length: blanko.fahrzeuge }, (_, i) =>
+        fahrzeugBlock(
+          BLANKO_FAHRZEUG,
+          true,
+          i > 0 && i === blanko.fahrzeuge - 1 ? "ohne" : "grund",
+        ),
       )
     : b.fahrzeuge.map((f) => fahrzeugBlock(f));
 
@@ -1831,19 +1778,20 @@ export function pdfDokument(
   }
 
   /**
-   * Titelbalken wie in der Vorlage: links das Kurzzeichen der Einheit, in der
+   * Titelbalken wie in der Vorlage, links aber das taktische Zeichen der Einheit
+   * statt ihres Kurzzeichens, in der
    * Mitte der Titel weiß auf der Kennfarbe, rechts das Logo der Organisation
    * (THW: Wortbildmarke aus der Vorlage; ASB, Bundespolizei, Bundeswehr, DLRG, DRK,
    * Feuerwehr, JUH, MHD:
    * pdf-logos.ts), bei allen ohne Logo der Name der Organisation als Text.
    */
-  // Kurzzeichen links im Titelbalken (in der Vorlage „Fb Fü 6 / K (A)“): Die
-  // Spalte ist nur 56 pt breit. Kurze Zeichen wie „FGr K (A)“ stehen in 10 pt,
-  // etwas längere in 7 pt; ein Wort, das auch dann nicht passt
-  // („Schwerpunktfeuerwehr“), bliebe zerhackt und fällt weg — der Titel daneben
-  // nennt die Einheit ohnehin ausgeschrieben.
-  const titelKurz = laengstesWort(typKurz) <= 13 ? typKurz : "";
-  const titelKurzGroesse = laengstesWort(titelKurz) <= 9 ? schrift : 7;
+  // Links im Titelbalken steht das taktische Zeichen der Einheit bzw. der
+  // Einzelperson (DV 102), bei jeder Organisation. Die Vorlage druckt dort das
+  // Kurzzeichen („Fb Fü 6 / K (A)“); das Zeichen sagt dasselbe und ist am
+  // Meldekopf schneller erkannt. Der Titel daneben nennt die Einheit ohnehin
+  // ausgeschrieben. Die Zeile ist 29,8 pt hoch, innen bleiben 25,8 pt; im
+  // verdichteten Satz bestimmt das Zeichen die Zeilenhöhe und ist kleiner.
+  const titelZeichen = einheitSymbolKnapp(b.einheit, b.personal, dicht ? 16 : 25);
   const titelZeile = (): Content => {
     const mitte = (extra: Partial<TableCell>): TableCell =>
       ({ alignment: "center", verticalAlignment: "middle", ...extra }) as TableCell;
@@ -1885,7 +1833,7 @@ export function pdfDokument(
         body: [
           [
             // Der Vordruck gehört keiner Einheit — sie wird erst beim Ausfüllen bekannt.
-            mitte({ text: blanko ? "Einheit:" : titelKurz, bold: true, fontSize: titelKurzGroesse }),
+            blanko ? mitte({ text: "Einheit:", bold: true }) : mitte({ ...titelZeichen }),
             mitte({
               text: blanko ? "Erfassungsbogen" : `Erfassungsbogen ${typName}`,
               color: farbe.schrift,
@@ -1916,21 +1864,17 @@ export function pdfDokument(
     ...(blanko
       ? {}
       : { files: { [EEB_JSON_DATEINAME]: bogenAlsEingebetteteDatei(b) } }),
-    // Kopfzeile im Seitenrand: Seite 1 der Platz für „Nr., eingegangen, übertragen“, jede
-    // Folgeseite Nr. und Einheit (R5-A2, R5-A3). Die Sammel-PDF nimmt nur den Inhalt
+    // Kopfzeile im Seitenrand: Seite 1 leer, jede Folgeseite Einheit und Blattzahl
+    // (R5-A3). Die Sammel-PDF nimmt nur den Inhalt
     // dieses Dokuments und setzt ihre eigene Kopfzeile mit der Nr. des Meldekopfs.
     header: blanko
       ? (seite) =>
           seite > 1
-            ? randZeile(
-                "Einheit: ______________________________   ·   Nr. ______   ·   Blatt ____ von ____",
-                false,
-              )
+            ? randZeile("Einheit: ______________________________")
             : { text: "" }
       : (seite, gesamt) =>
           bogenKopfzeile(
             einheitAnzeigename(b.einheit),
-            undefined,
             seite,
             gesamt,
           ),
@@ -1955,8 +1899,6 @@ export function pdfDokument(
       // Störer VOR dem Kopf: das Wasserzeichen allein kann beim Kopieren oder
       // blassen Druck untergehen, die Textzeile nicht.
       ...(b.uebung ? [uebungsStoerer()] : []),
-      // ---- Meldekopf-Kasten (nur Vordruck) ----
-      ...(blanko ? [blankoMeldekopf(blanko)] : []),
       // ---- Kopf ----
       titelZeile(),
       {
@@ -2191,7 +2133,7 @@ export function bogenAufSeite(start: readonly number[], seite: number): number {
 /**
  * Mehrere Einzel-PDFs in einer Datei (Übungsbögen: markierte Bögen als eine
  * Sammel-PDF). Jeder Bogen beginnt auf einer neuen Seite und sieht aus wie sein
- * Einzel-PDF: dieselbe Kopfzeile mit dem Platz für den Meldekopf auf Blatt 1 und
+ * Einzel-PDF: dieselbe Kopfzeile mit
  * „Blatt n von m dieses Bogens" auf den Folgeblättern, derselbe Platz für
  * Stiftnachträge, sein eigener QR-Code und sein eigener Stand in der Fußzeile.
  * Nur die Seitenzahl rechts unten zählt durch die ganze Datei, damit ein
@@ -2274,7 +2216,7 @@ export async function boegenSammelDokument(
       const i = bogenAufSeite(start, seite);
       const erste = start[i]!;
       const letzte = (start[i + 1] ?? gesamt + 1) - 1;
-      return bogenKopfzeile(einheitAnzeigename(boegen[i]!.bogen.einheit), undefined, seite - erste + 1, letzte - erste + 1);
+      return bogenKopfzeile(einheitAnzeigename(boegen[i]!.bogen.einheit), seite - erste + 1, letzte - erste + 1);
     },
     footer: (seite, gesamt) => {
       const b = bogenVon(seite);

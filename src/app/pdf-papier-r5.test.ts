@@ -1,7 +1,7 @@
 /**
  * Papier-Befunde der Runde 5 (R5-A2, A3, A6, A7, A8, A9): Kopfzeile jeder
- * Bogenseite mit Nr., Einheit und Platz zum Quittieren; Fahrzeugblöcke ohne
- * Seitenumbruch; Beiblatt-Hinweis und Luft im Blanko; Lageblatt nach Nr.
+ * Folgeseite mit Einheit und Blattzahl (Seite 1 ohne Randzeile); Fahrzeugblöcke ohne
+ * Seitenumbruch; Luft im Blanko; Lageblatt nach Nr.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -52,16 +52,15 @@ async function seitenTexte(dd: TDocumentDefinitions): Promise<string[]> {
   }
 }
 
-describe("Einzel-PDF: Kopfzeile jeder Seite (R5-A2, R5-A3)", () => {
-  it.skipIf(!hatPdftotext)("Seite 1 trägt den Platz „übertragen“, jede Folgeseite Nr. und Einheit", async () => {
+describe("Einzel-PDF: Kopfzeile der Folgeseiten (R5-A3)", () => {
+  it.skipIf(!hatPdftotext)("Seite 1 trägt keine Zeile für Vermerke des Meldekopfs, jede Folgeseite Einheit und Blattzahl", async () => {
     const dd = await einzelPdfDokument(beispiel("grossbogen-verstaerkter-bergungszug.json"), qr(1), pdfBytes);
     const seiten = await seitenTexte(dd);
     expect(seiten.length).toBeGreaterThan(2);
-    expect(seiten[0]).toMatch(/Meldekopf:\s+Nr\. _+/);
-    // Das Kästchen ist gezeichnet (pdf-kaestchen.ts), im Text steht nur noch „übertragen von“.
-    expect(seiten[0]).toMatch(/übertragen +von/);
+    expect(seiten[0]).not.toMatch(/Meldekopf:|eingegangen _+|übertragen +von/);
     seiten.slice(1).forEach((t, i) => {
       expect(t).toContain("Verstärkter Bergungszug");
+      expect(t).not.toMatch(/Nr\. _/);
       expect(t).toContain(`Blatt ${i + 2} von ${seiten.length} dieses Bogens`);
     });
   }, 60_000);
@@ -81,15 +80,16 @@ describe("Einzel-PDF: Kopfzeile jeder Seite (R5-A2, R5-A3)", () => {
   }, 30_000);
 });
 
-describe("Blanko: Beiblatt, Luft, Platz für „Sonstiges“ (R5-A6, R5-A7)", () => {
-  it("bleibt bei zwei Seiten, nennt Beiblatt und Blattzahl, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
+describe("Blanko: Luft, Platz für „Sonstiges“ (R5-A6, R5-A7)", () => {
+  it("bleibt bei zwei Seiten, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
     const dd = pdfDokument(leererBogen(), null, BLANKO_ZEILEN);
     const roh = JSON.stringify(dd.content);
-    expect(roh).toContain("Blatt ____ von ____");
-    expect(roh).toContain("Beiblatt");
+    expect(roh).not.toContain("Blatt ____ von ____");
+    expect(roh).not.toContain("Beiblatt");
     expect(seitenZahl(await pdfBytes(dd))).toBe(2);
     const kopf2 = JSON.stringify((dd.header as (s: number) => unknown)(2));
     expect(kopf2).toContain("Einheit: ____");
+    expect(kopf2).not.toMatch(/Nr\.|Blatt/);
     expect(JSON.stringify((dd.header as (s: number) => unknown)(1))).not.toContain("Einheit");
   }, 20_000);
 

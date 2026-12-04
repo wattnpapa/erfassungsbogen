@@ -26,6 +26,7 @@ import { einheitAnzeigename, orgLabel, neuePerson, neuesFahrzeug, zeitgruppe, ty
 import { EEB_JSON_DATEINAME, bogenAlsEingebetteteDatei, pdfDokument, stiftHinweis, codeKopfzeile, ohneVorbelegung, erreichbarkeitZeilen, nichtDarstellbareNamen, nichtDarstellbareBetroffene, ansprechpersonPapier, umschrift, umschriftBetroffene } from "./pdf-dokument";
 import { THW_LOGO_JPEG } from "./pdf-logo-thw";
 import { ORG_LOGOS } from "./pdf-logos";
+import { einheitSymbolKnapp } from "./taktische-zeichen-bogen";
 
 const QR_BILD = "data:image/png;base64,QRTESTBILD";
 const QR_URL = "https://erfassungsbogen.app/#TESTPAYLOAD";
@@ -476,15 +477,19 @@ describe("einsatzLageblattDokument()", () => {
     expect(voll).toContain("Stärke:\nF / UF / M // Ges.");
   });
 
-  it("Blanko-Vordruck trägt den Meldekopf-Kasten mit „ins Gerät übertragen“ und dem Kästchen „Übung“ (R4-A4)", () => {
+  it("Blanko-Vordruck zeigt das Grundzeichen Fahrzeug ohne Räder, der letzte Block bleibt frei (OV Saarwellingen)", () => {
+    const svgs = (zeilen: number) =>
+      JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: zeilen, personal: 1, qualifikationen: 1 }).content)
+        .split('"svg":').length - 1;
+    const doc = JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: 4, personal: 1, qualifikationen: 1 }).content);
+    expect(svgs(4)).toBe(3); // drei Grundzeichen, das vierte Feld ist leer
+    expect(doc).not.toContain("<ellipse"); // keine Räder vorgedruckt
+    expect(svgs(1)).toBe(1); // ein einzelner Block behält sein Zeichen
+  });
+
+  it("Blanko-Vordruck trägt oben keinen Kasten: keine Vermerke des Meldekopfs, kein Kästchen „Übung“", () => {
     const blanko = texte(pdfDokument(basisBogen(), null, { fahrzeuge: 1, personal: 1, qualifikationen: 1 }).content).join("\n");
-    expect(blanko).toContain("Meldekopf:");
-    expect(blanko).toMatch(/eingegangen am/);
-    expect(blanko).toMatch(/\[ {2}\] ÜBUNG/);
-    expect(blanko).toMatch(/ins Gerät übertragen \[ {2}\]/);
-    expect(blanko).toContain("Zug / Verband:");
-    // Ein ausgefüllter Bogen trägt den Kasten nicht — er hat seinen „Stand am Meldekopf“.
-    expect(texte(pdfDokument(basisBogen(), QR).content).join("\n")).not.toContain("ins Gerät übertragen");
+    expect(blanko).not.toMatch(/Meldekopf:|eingegangen am|abgerückt am|ins Gerät übertragen|Zug \/ Verband:|Nr\. _|ÜBUNG \(kein Einsatz\)|Beiblatt/);
   });
 
   it("Personalzeilen brechen nicht über die Seite — auf dem Vordruck keine 3-mm-Zeile (R4-A8)", () => {
@@ -673,10 +678,40 @@ describe("Titelbalken im Raster der THWin-Vorlage", () => {
     }
   });
 
+  it("links steht das taktische Zeichen der Einheit, nicht ihr Kurzzeichen", () => {
+    const b = basisBogen();
+    const zeichen = einheitSymbolKnapp(b.einheit, b.personal, 25);
+    const t = JSON.stringify(pdfDokument(b, QR).content);
+    expect(t).toContain(JSON.stringify(zeichen.svg));
+    expect(t).toContain(`"width":${zeichen.width},"height":25`);
+  });
+
+  it.each([OrganisationsTyp.FEUERWEHR, OrganisationsTyp.DRK, OrganisationsTyp.POLIZEI, OrganisationsTyp.SONSTIGE])(
+    "Organisation %i: auch dort das Zeichen der Einheit",
+    (org) => {
+      const b = basisBogen();
+      b.einheit.organisation = org;
+      b.einheit.einheitsTyp = { freitext: "Löschzug" };
+      expect(JSON.stringify(pdfDokument(b, QR).content)).toContain(JSON.stringify(einheitSymbolKnapp(b.einheit, b.personal, 25).svg));
+    },
+  );
+
+  it("Einzelperson: die Raute der Person mit ihrer Funktion", () => {
+    const b = basisBogen();
+    b.einheit.einzelperson = true;
+    b.einheit.einheitsTyp = { freitext: "Baufachberater/in" };
+    b.personal = [neuePerson()];
+    b.fahrzeuge = [];
+    const zeichen = einheitSymbolKnapp(b.einheit, b.personal, 25);
+    expect(zeichen.svg).toContain(">BFB</text>");
+    expect(JSON.stringify(pdfDokument(b, QR).content)).toContain(JSON.stringify(zeichen.svg));
+  });
+
   it("Vordruck: weder Logo noch Organisation, nur die Beschriftung zum Ausfüllen", () => {
     const t = JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: 1, personal: 1, qualifikationen: 1 }).content);
     expect(t).not.toContain(THW_LOGO_JPEG);
     expect(t).toContain('"text":"Organisation:"');
     expect(t).toContain('"text":"Einheit:"');
+    expect(t).not.toContain(JSON.stringify(einheitSymbolKnapp(basisBogen().einheit, [], 25).svg));
   });
 });

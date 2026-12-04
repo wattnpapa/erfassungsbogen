@@ -90,13 +90,13 @@ function beschriften(scan: string, aus: string): void {
   const args: string[] = [scan, "-font", "FreeSerif-Italic", "-fill", "#1c2a6b", "-pointsize", "44"];
   // Lage der Personalzeilen auf Seite 2 bei 200 dpi (aus dem Layout abgelesen).
   namen.forEach((n, i) => {
-    const y = 280 + i * 56.5 + (i % 3) * 3;
+    const y = 211 + i * 56.5 + (i % 3) * 3;
     args.push("-annotate", `-2x-2+215+${y}`, fkt[i]!);
     args.push("-annotate", `+572+${y}`, rolle[i]!);
     args.push("-annotate", `-1x-1+655+${y + 2}`, n);
     args.push("-annotate", `+1030+${y}`, i % 2 ? "D 0170 5550" + i : "P");
   });
-  args.push("-annotate", "+215+1620", "Meyer, Jan", "-annotate", "+690+1620", "Kettensäge, Sprengberechtigter");
+  args.push("-annotate", "+215+1636", "Meyer, Jan", "-annotate", "+690+1636", "Kettensäge, Sprengberechtigter");
   args.push(aus);
   execFileSync("convert", args);
 }

@@ -12,6 +12,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { WERKZEUGE } from "../src/app/werkzeuge";
+import { KAFFEE_TEXT, KAFFEE_URL } from "../src/app/kaffee";
 
 const WURZEL = join(import.meta.dirname, "..");
 const PUBLIC = join(WURZEL, "public");
@@ -523,6 +524,19 @@ describe("Werkzeugzeile", () => {
       // Keine zweite Erwähnung derselben Werkzeuge an anderer Stelle der Fußzeile.
       const rest = fuss.replace(zeile![0], "");
       for (const w of WERKZEUGE) expect(rest).not.toContain(w.href);
+    },
+  );
+});
+
+describe("Unterstützer-Badge", () => {
+  it.each(SEITEN.filter((d) => lies(d).includes("<footer")))(
+    "%s: der Badge steht einmal direkt vor der Werkzeugzeile, ohne Fremdbild",
+    (datei) => {
+      const fuss = lies(datei).match(/<footer[^>]*>([\s\S]*?)<\/footer>/)![1]!;
+      expect(fuss).toMatch(/<!-- KAFFEE:END -->\s*<!-- WERKZEUGE:START -->/);
+      const links = [...fuss.matchAll(/<a class="kaffee-badge" href="([^"]+)"[^>]*>[\s\S]*?<\/svg>([^<]+)<\/a>/g)];
+      expect(links.map((m) => [m[1], m[2]])).toEqual([[KAFFEE_URL, KAFFEE_TEXT]]);
+      expect(lies(datei)).not.toMatch(/<img[^>]+buymeacoffee|shields\.io/);
     },
   );
 });
