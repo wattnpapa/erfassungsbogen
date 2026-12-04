@@ -5791,6 +5791,19 @@
     @container (min-width: 24.01rem) and (max-width: 44rem) {
       table.uebersicht.schnell-tabelle .sortieren { flex-wrap: nowrap; gap: 8px; }
     }
+    /* Kurz-Liste als Tabelle (breiter Rahmen): Die drei Pfeile stehen nebeneinander. Mit Umbruch
+       gab die Spalte auf eine Knopfbreite nach, die Pfeile standen untereinander, und jede Zeile
+       war 170 px hoch statt einer Feldhöhe. Erst ab 55.5rem Rahmenbreite: Darunter passt die Tabelle
+       mit drei Pfeilen nebeneinander nicht in den Rahmen, und das ✕ läge hinter dem Rand. Nicht im
+       Feld-Modus: Mit seinen größeren Zielen blieben für die Namen 90 px. Die Auswahl „Geschlecht"
+       (M/W/D) kommt mit weniger Breite aus als ein Namensfeld; was sie abgibt, bekommt „Zählt als". */
+    @container (min-width: 55.5rem) {
+      html:not(.feld-modus) table.uebersicht.schnell-tabelle .sortieren { flex-wrap: nowrap; max-width: none; gap: 12px; }
+      html:not(.feld-modus) table.uebersicht.schnell-tabelle td { vertical-align: middle; }
+      html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(5) select { min-width: 4rem; }
+      html:not(.feld-modus) table.uebersicht.schnell-tabelle th:nth-child(5), html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(5) { width: 1%; }
+      html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(4) select { min-width: 6.75rem; }
+    }
     /* R17-D7: „Endgültig löschen" und „Abbrechen" im Dialog „Alle Daten löschen" liegen mindestens 16 px auseinander. */
     dialog .dialog-entscheidung > .aktionen { gap: 16px; row-gap: 16px; }
     /* ===== Ende Runde 17 (Rest) ===== */
