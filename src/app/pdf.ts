@@ -11,7 +11,6 @@ import { ausgabeDateiname, blobAlsDownload, dateinameTeil, einheitAnzeigename, q
 import { istNativ, binaerTeilen } from "./nativ";
 import {
   boegenSammelDokument,
-  einzelPdfDokument,
   nichtDarstellbareBetroffene,
   nichtDarstellbareNamen,
   pdfDokument,
@@ -24,14 +23,6 @@ import { einzelPdfsZippen } from "./pdf-zip";
 import { BLANKO_DATEINAME, BLANKO_INFO, BLANKO_ZEILEN, leererBogen } from "./blanko";
 import { zeitEingelesen } from "./eintrag-zeiten";
 import { kaestchenZeichnen } from "./pdf-kaestchen";
-
-/**
- * Einzel-PDF mit Platz für Stiftnachträge, wo er keine Seite kostet: ein
- * Probesatz misst den freien Platz (Audit Runde 3, R3-A6).
- */
-function einzelDokument(b: Erfassungsbogen, qr: Awaited<ReturnType<typeof qrErzeugen>>) {
-  return einzelPdfDokument(b, qr, (probe) => pdfMake.createPdf(kaestchenZeichnen(probe)).getBuffer());
-}
 
 /**
  * Bogen als PDF ausgeben. `name` überschreibt den aus der Einheit abgeleiteten
@@ -47,7 +38,7 @@ export async function pdfErzeugen(
   abgebrochen?: () => boolean,
 ): Promise<{ nichtDarstellbar: number; betroffen: string[]; umschrift: string[]; vereinfacht: string[] }> {
   const qr = await qrErzeugen(b, herkunft);
-  const dd = await einzelDokument(b, qr);
+  const dd = pdfDokument(b, qr);
   const nichtDarstellbar = nichtDarstellbareNamen(b);
   const betroffen = nichtDarstellbareBetroffene(b);
   const umschrift = umschriftBetroffene(b);
@@ -76,7 +67,7 @@ export async function pdfErzeugen(
  */
 export async function pdfBlobUrl(b: Erfassungsbogen, herkunft?: Uint8Array | null): Promise<string> {
   const qr = await qrErzeugen(b, herkunft);
-  const dd = await einzelDokument(b, qr);
+  const dd = pdfDokument(b, qr);
   return URL.createObjectURL(await pdfMake.createPdf(kaestchenZeichnen(dd)).getBlob());
 }
 

@@ -39,6 +39,7 @@ export const AENDERUNGEN: readonly Aenderung[] = [
   {
     datum: "2026-12-04",
     punkte: [
+      "Das PDF eines Bogens druckt beim Personal keine Leerzeilen mehr und die Tabelle der weiteren Qualifikationen nur noch, wenn jemand eine eingetragen hat. Kleinere Bögen passen dadurch häufiger samt QR-Code auf eine Seite; der Blanko-Vordruck behält seine Zeilen zum Ausfüllen.",
       "Neu auf der Startseite: „Papierbogen einlesen…“. Aus einem Foto oder Scan eines ausgefüllten Bogens ohne lesbaren QR-Code sucht die App das Blatt, richtet es gerade und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld. Handschrift tippt man daneben ab, gedruckte Schrift liest die App vor und markiert, was sie unsicher gelesen hat. Übernommen wird erst nach dem Gegenlesen. Das Foto bleibt auf dem Gerät, die Funktion arbeitet ohne Internet.",
       "„Papierbogen einlesen“ richtet jetzt auch hochkant aufgenommene Handyfotos gerade und erkennt die Personalzeilen vollständig, auch unter dem Wasserzeichen „ÜBUNG“. Vorher stand der Bogen bei großen Fotos schief, und Funktion und Name fehlten als Felder.",
       "„Papierbogen einlesen“ kommt jetzt mit Schwarz-Weiß-Scans und Kopien zurecht, auf denen die Linien nur noch aus Punkten bestehen. Außerdem liest es die erste Seite der alten THW-Word-Vorlage („Fb Fü …“): Einheitstyp, Stärke, Führungskraft, Ortsverband mit Telefon, Zeitraum, Auftrag und die Fahrzeuge mit Kennzeichen, Funkrufname und Mobilnummer. Fehlt die Seite mit den Personalzeilen, entsteht ein Bogen nur mit der Stärke aus dem Kopf.",
