@@ -200,8 +200,14 @@ function ohneDickes(m: Uint8Array, b: number, h: number): Uint8Array {
   return aus;
 }
 
-/** Längste Seite des Suchbilds für {@link blattFinden}. */
-const SUCH_KANTE = 1200;
+/**
+ * Kurze Seite des Suchbilds für {@link blattFinden}: mindestens so viele Pixel,
+ * höchstens knapp doppelt so viele. Bezugsgröße ist die kurze Seite, weil der
+ * Bogen sie füllt — ein hochkant aufgenommenes Handyfoto ist doppelt so hoch
+ * wie breit, und an der langen Seite gemessen blieben für die Blattbreite nur
+ * rund 500 Pixel. Darunter reißen die Tabellenlinien ab.
+ */
+const SUCH_SEITE = 900;
 
 /**
  * Sucht den Bogen im Foto: das Viereck um alles Tabellenwerk, Ecken auf den
@@ -209,7 +215,7 @@ const SUCH_KANTE = 1200;
  * Perspektive), dann die Feinarbeit an den Linien ({@link aufLinienwerkErweitern}).
  */
 export function blattFinden(g: Grau): Viereck | null {
-  const f = Math.max(1, Math.ceil(Math.max(g.b, g.h) / SUCH_KANTE));
+  const f = Math.max(1, Math.floor(Math.min(g.b, g.h) / SUCH_SEITE));
   const klein = verkleinert(g, f);
   const { b, h } = klein;
   const m = tinte(klein, Math.round(Math.max(b, h) / 40), 0.12);
@@ -305,25 +311,24 @@ function aufLinienwerkErweitern(klein: Grau, grob: Viereck): Viereck | null {
   const m = verdicken(ohneDickes(tinte(bild, Math.round(Math.max(b, h) / 40), 0.12), b, h), b, h, 1);
   const lang = laeufe(m, b, h, Math.round(breite * 0.08), Math.round(breite * 0.04));
   const spiel = breite * 0.04;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  // Die vier Ecken des Linienwerks, nicht sein umschließendes Rechteck: Das
+  // grobe Viereck kann verzogen sein (fehlt im Kasten „Meldekopf" links eine
+  // Zelle, sitzt die linke obere Ecke eine Zeile tiefer als die rechte). Ein
+  // Rechteck im verzogenen Bild bliebe verzogen; die Ecken der Linien selbst
+  // sind es nicht.
+  let ol: Punkt | null = null, or: Punkt | null = null, ur: Punkt | null = null, ul: Punkt | null = null;
   for (const k of komponenten(lang, b, h, true).liste) {
     if (k.x1 - k.x0 < breite * 0.2) continue;
     if (k.x0 < rand - spiel || k.x1 > rand + breite + spiel) continue;
-    x0 = Math.min(x0, k.x0);
-    y0 = Math.min(y0, k.y0);
-    x1 = Math.max(x1, k.x1);
-    y1 = Math.max(y1, k.y1);
+    if (!ol || k.ol.x + k.ol.y < ol.x + ol.y) ol = k.ol;
+    if (!ur || k.ur.x + k.ur.y > ur.x + ur.y) ur = k.ur;
+    if (!or || k.or.x - k.or.y > or.x - or.y) or = k.or;
+    if (!ul || k.ul.x - k.ul.y < ul.x - ul.y) ul = k.ul;
   }
-  if (!Number.isFinite(x0)) return null;
-  return [
-    abbilden(zurueck, { x: x0, y: y0 }),
-    abbilden(zurueck, { x: x1, y: y0 }),
-    abbilden(zurueck, { x: x1, y: y1 }),
-    abbilden(zurueck, { x: x0, y: y1 }),
-  ];
+  if (!ol || !or || !ur || !ul) return null;
+  return [abbilden(zurueck, ol), abbilden(zurueck, or), abbilden(zurueck, ur), abbilden(zurueck, ul)];
 }
 
-/** Löst A·x = r (Gauß mit Spaltenpivot). */
 function loesen(a: number[][], r: number[]): number[] {
   const n = r.length;
   for (let i = 0; i < n; i++) {
@@ -540,8 +545,13 @@ export function raster(g: Grau): Raster {
   const frei = new Uint8Array(b * h);
   for (let i = 0; i < frei.length; i++) frei[i] = wand[i] ? 0 : 1;
   const flaechen = komponenten(frei, b, h, false);
-  const tintenSumme = summenfeld(maske, b, h);
-  const wandSumme = summenfeld(wand, b, h);
+  // Tinte, die nicht Linie ist. Gezählt wird je Pixel, nicht als Differenz
+  // zweier Summen: Die Wand ist dicker als die Linie, und bei einer leicht
+  // schiefen Zeile ragt sie in das Rechteck der Zelle. Die Differenz zog dann
+  // mehr ab, als Tinte da war, und eine breite, beschriebene Zelle galt als leer.
+  const schrift = new Uint8Array(b * h);
+  for (let i = 0; i < schrift.length; i++) schrift[i] = maske[i] && !wand[i] ? 1 : 0;
+  const schriftSumme = summenfeld(schrift, b, h);
   const innen = Math.round(2 * e);
 
   const tabellen: (Tabelle & { zellen: Zelle[] })[] = [];
@@ -561,9 +571,8 @@ export function raster(g: Grau): Raster {
     const tabelle = tabellen.find((t) => mx >= t.x && mx <= t.x + t.b && my >= t.y && my <= t.y + t.h);
     if (!tabelle) continue;
     const x0 = f.x0 + innen, y0 = f.y0 + innen, x1 = f.x1 + 1 - innen, y1 = f.y1 + 1 - innen;
-    const menge =
-      rechteckSumme(tintenSumme, b, x0, y0, x1, y1) - rechteckSumme(wandSumme, b, x0, y0, x1, y1);
-    tabelle.zellen.push({ x: f.x0, y: f.y0, b: fb, h: fh, tinte: Math.max(0, menge), leer: menge < 20 * e * e });
+    const menge = rechteckSumme(schriftSumme, b, x0, y0, x1, y1);
+    tabelle.zellen.push({ x: f.x0, y: f.y0, b: fb, h: fh, tinte: menge, leer: menge < 20 * e * e });
   }
 
   // 3. Zeilen bilden und die Form der Tabelle benennen.
@@ -578,10 +587,16 @@ export function raster(g: Grau): Raster {
       else zeilen.push([z]);
     }
     zeilen.forEach((z) => z.sort((p, q) => p.x - q.x));
-    const spalten = zeilen[0]!.length;
+    // Maßgeblich ist die zweite Zeile, nicht die erste: Die erste ist bei den
+    // gleichmäßigen Tabellen der gedruckte Spaltenkopf. Er wird nicht gelesen,
+    // und in kleinen Fotos verschmelzen dort Zellen, weil fette Schrift an
+    // einer Trennlinie klebt. Die Datenzeilen darunter müssen alle passen.
+    const muster = zeilen[1] ?? zeilen[0]!;
+    const spalten = muster.length;
     const gleichmaessig =
       zeilen.length >= 2 &&
-      zeilen.every((z) => z.length === spalten && z.every((c, i) => Math.abs(c.x - zeilen[0]![i]!.x) < 6 * e));
+      zeilen[0]!.length <= spalten &&
+      zeilen.slice(1).every((z) => z.length === spalten && z.every((c, i) => Math.abs(c.x - muster[i]!.x) < 6 * e));
     let art: TabellenArt = "kopf";
     if (gleichmaessig) art = spalten >= 3 ? "personal" : spalten === 2 ? "qualifikation" : "freitext";
     aus.push({ x: t.x, y: t.y, b: t.b, h: t.h, art, zeilen });

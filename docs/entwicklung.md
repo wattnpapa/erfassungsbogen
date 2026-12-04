@@ -70,7 +70,10 @@ so von 843 kB auf 1.258 kB; mit modulgenauen Importen sind es 839 kB.
   Handschrift, Ausdruck; braucht `pdftoppm` und ImageMagick) und legt sie nach
   `.cache/scan-testbilder`; `npm run scan:pruefen` misst daran „Papierbogen
   einlesen": Blattsuche, Tabellen, beschriebene Zellen, Kopf-Zuordnung und die
-  Texterkennung. Läuft nicht im CI, sondern von Hand nach Änderungen an
+  Texterkennung, dazu ein hochkant aufgenommenes Handyfoto mit Wasserzeichen
+  „ÜBUNG" in vier Auflösungen. `npm run scan:ansehen -- <bild>` schickt ein
+  einzelnes Foto hindurch und legt Kontrollbilder ab (gefundenes Viereck,
+  gerade gerichteter Bogen mit Zellen). Läuft nicht im CI, sondern von Hand nach Änderungen an
   `src/app/scan-bild.ts` oder `scan-felder.ts`.
 
 ### Was bewusst hier geblieben ist

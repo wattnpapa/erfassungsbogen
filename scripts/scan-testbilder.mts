@@ -54,6 +54,34 @@ function foto(scan: string, aus: string, grad: number, seed: number): void {
   ]);
 }
 
+/**
+ * Nachgestelltes Handyfoto, hochkant: Das Bild ist doppelt so hoch wie breit,
+ * das Blatt füllt die Breite und liegt im oberen Teil auf einer hellen
+ * Holzplatte (wenig Kontrast zur Blattkante). So sah das erste echte Foto aus,
+ * an dem die Blattsuche scheiterte.
+ */
+function handyfoto(scan: string, aus: string, breite: number, seed: number): void {
+  const w = 1654, h = 2339;
+  const rand = 110;
+  const W = w + 2 * rand, H = 2 * W;
+  const oben = 260;
+  const p = [
+    [rand, oben, rand + 25, oben + 10],
+    [rand + w, oben, rand + w - 15, oben - 8],
+    [rand + w, oben + h, rand + w + 5, oben + h - 30],
+    [rand, oben + h, rand + 45, oben + h - 5],
+  ].map((q) => q.join(",")).join(" ");
+  execFileSync("convert", [
+    "-size", `${W}x${H}`, "xc:#c7a468",
+    "(", scan, ")", "-geometry", `+${rand}+${oben}`, "-composite",
+    "-virtual-pixel", "edge", "-distort", "Perspective", p,
+    "(", "-size", `${W}x${H}`, "-define", "gradient:angle=160", "gradient:#ffffff-#b8b8b8", ")",
+    "-compose", "Multiply", "-composite",
+    "-seed", String(seed), "-attenuate", "0.3", "+noise", "Gaussian",
+    "-blur", "0x0.8", "-resize", `${breite}x`, "-quality", "85", aus,
+  ]);
+}
+
 /** „Handschrift" in die Personalzeilen des Vordrucks: schräg gesetzte Kursive, je Zeile leicht versetzt. */
 function beschriften(scan: string, aus: string): void {
   const namen = ["Meyer, Jan", "Schulte, Anna", "Kramer, Tobias", "Janssen, Imke", "de Vries, Hauke", "Olthoff, Lena", "Bruns, Malte"];
@@ -62,13 +90,13 @@ function beschriften(scan: string, aus: string): void {
   const args: string[] = [scan, "-font", "FreeSerif-Italic", "-fill", "#1c2a6b", "-pointsize", "44"];
   // Lage der Personalzeilen auf Seite 2 bei 200 dpi (aus dem Layout abgelesen).
   namen.forEach((n, i) => {
-    const y = 280 + i * 56.5 + (i % 3) * 3;
+    const y = 211 + i * 56.5 + (i % 3) * 3;
     args.push("-annotate", `-2x-2+215+${y}`, fkt[i]!);
     args.push("-annotate", `+572+${y}`, rolle[i]!);
     args.push("-annotate", `-1x-1+655+${y + 2}`, n);
     args.push("-annotate", `+1030+${y}`, i % 2 ? "D 0170 5550" + i : "P");
   });
-  args.push("-annotate", "+215+1620", "Meyer, Jan", "-annotate", "+690+1620", "Kettensäge, Sprengberechtigter");
+  args.push("-annotate", "+215+1636", "Meyer, Jan", "-annotate", "+690+1636", "Kettensäge, Sprengberechtigter");
   args.push(aus);
   execFileSync("convert", args);
 }
@@ -76,11 +104,17 @@ function beschriften(scan: string, aus: string): void {
 await pdf("blanko", leererBogen(), true);
 // Ohne Übungs-Wasserzeichen: ein echter Ausdruck hat keins.
 const beispiel = JSON.parse(readFileSync(BEISPIEL, "utf8")) as Erfassungsbogen;
+const uebung = structuredClone(beispiel);
 delete beispiel.uebung;
 await pdf("maschine", beispiel, false);
+// Mit Wasserzeichen „ÜBUNG" quer über das Blatt: So werden Bögen zum Ausprobieren gedruckt.
+await pdf("uebung", uebung, false);
 
 beschriften(join(ziel, "blanko-scan-2.png"), join(ziel, "hand-scan-2.png"));
 foto(join(ziel, "hand-scan-2.png"), join(ziel, "hand-foto-2.jpg"), 4, 1);
 foto(join(ziel, "blanko-scan-1.png"), join(ziel, "blanko-foto-1.jpg"), -6, 2);
 foto(join(ziel, "maschine-scan-1.png"), join(ziel, "maschine-foto-1.jpg"), 3, 3);
+for (const breite of [1000, 1500, 2100, 3000]) {
+  handyfoto(join(ziel, "uebung-scan-1.png"), join(ziel, `uebung-handy-${breite}.jpg`), breite, 4);
+}
 console.log("fertig:", ziel);

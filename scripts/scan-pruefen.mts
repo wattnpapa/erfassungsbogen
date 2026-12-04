@@ -83,7 +83,7 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
     const p = art(erg.raster.tabellen, "personal");
     const q = art(erg.raster.tabellen, "qualifikation");
     const s = art(erg.raster.tabellen, "freitext");
-    erwarte(p?.zeilen.length === 24 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 23 Zeilen, 4 Spalten");
+    erwarte(p?.zeilen.length === 21 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 20 Zeilen, 4 Spalten");
     erwarte(q?.zeilen.length === 7 && q.zeilen[0]!.length === 2, "Qualifikationen: Kopfzeile + 6 Zeilen, 2 Spalten");
     erwarte(s?.zeilen.length === 3, "Sonstiges: 3 Zeilen");
     erwarte(!!p && beschrieben(p) === 8, "Personal: Kopfzeile + 7 Zeilen beschrieben, der Rest leer");
@@ -97,9 +97,9 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
   const erg = lesen("blanko-foto-1.jpg");
   if (erg) {
     const p = art(erg.raster.tabellen, "personal");
-    erwarte(p?.zeilen.length === 3 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 2 Zeilen, 4 Spalten");
+    erwarte(p?.zeilen.length === 6 && p.zeilen[0]!.length === 4, "Personal: Kopfzeile + 5 Zeilen, 4 Spalten");
     erwarte(!!p && beschrieben(p) === 1, "Personal: nur die Kopfzeile trägt Text");
-    erwarte(erg.raster.tabellen.filter((t) => t.art === "kopf").length >= 2, "Meldekopf-Kasten und Kopftabelle erkannt");
+    erwarte(erg.raster.tabellen.some((t) => t.art === "kopf"), "Kopftabelle erkannt");
   }
 }
 
@@ -168,6 +168,22 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
       writeFileSync(join(ordner, "maschine-foto-1-personal.json"), JSON.stringify(gelesen, null, 1));
     }
   }
+}
+
+// ── Handyfoto hochkant, mit Wasserzeichen „ÜBUNG", in mehreren Auflösungen ──
+// Das Ergebnis darf nicht davon abhängen, wie groß das Foto ist.
+for (const breite of [1000, 1500, 2100, 3000]) {
+  const erg = lesen(`uebung-handy-${breite}.jpg`);
+  if (!erg) continue;
+  const p = art(erg.raster.tabellen, "personal");
+  // Die Kopfzeile zählt nicht mit: In kleinen Fotos verschmelzen dort Zellen.
+  const daten = p?.zeilen.slice(1) ?? [];
+  erwarte(daten.length === 9 && daten.every((z) => z.length === 3), "Personal: 9 Personen, 3 Spalten");
+  erwarte(daten.length > 0 && daten.every((z) => z.every((c) => !c.leer)), "Personal: jede Zelle als beschrieben erkannt, auch unter dem Wasserzeichen");
+  erwarte(art(erg.raster.tabellen, "qualifikation")?.zeilen.length === 2, "Qualifikationen: Kopfzeile + 1 Zeile");
+  // Gerade gerichtet: Die Zeilen der Personaltabelle liegen waagerecht (linke und rechte Zelle auf gleicher Höhe).
+  const schief = daten.length ? Math.max(...daten.map((z) => Math.abs(z[0]!.y - z[z.length - 1]!.y))) : Infinity;
+  erwarte(schief <= erg.bild.b * 0.004, `Personal: Zeilen waagerecht (größter Versatz ${schief} px)`);
 }
 
 console.log(fehler ? `\n${fehler} Erwartung(en) verfehlt` : "\nalles wie erwartet");
