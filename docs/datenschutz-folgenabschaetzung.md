@@ -316,8 +316,7 @@ biometrische Daten, strafrechtliche Daten.
 - Optionaler Ausdruck (PDF) oder Tabellenexport (CSV) des Bogens. Das PDF
   enthält den Bogen im Formularlayout, den QR-Code und den Bogen als
   eingebettete Daten. Es druckt je Person auch die Zählrolle (F/UF/M),
-  trägt im Seitenrand Nr., Einheit und Blattzahl sowie Platz zum Quittieren von
-  Hand, vermerkt, bis wann die Namen im Code gültig sind (Datenschutzfrist),
+  trägt ab der zweiten Seite im Seitenrand Nr., Einheit und Blattzahl, vermerkt, bis wann die Namen im Code gültig sind (Datenschutzfrist),
   und kennzeichnet Namen, die für den Druck vereinfacht („(vereinfacht)") oder
   aus kyrillischer bzw. griechischer Schrift umgeschrieben („(Umschrift)")
   wurden (Richtigkeit, Art. 5 Abs. 1 lit. d DSGVO). Vorbelegungen nach StAN

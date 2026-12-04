@@ -1,6 +1,6 @@
 /**
  * Papier-Befunde der Runde 5 (R5-A2, A3, A6, A7, A8, A9): Kopfzeile jeder
- * Bogenseite mit Nr., Einheit und Platz zum Quittieren; Fahrzeugblöcke ohne
+ * Folgeseite mit Nr. und Einheit (Seite 1 ohne Randzeile); Fahrzeugblöcke ohne
  * Seitenumbruch; Beiblatt-Hinweis und Luft im Blanko; Lageblatt nach Nr.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -52,14 +52,12 @@ async function seitenTexte(dd: TDocumentDefinitions): Promise<string[]> {
   }
 }
 
-describe("Einzel-PDF: Kopfzeile jeder Seite (R5-A2, R5-A3)", () => {
-  it.skipIf(!hatPdftotext)("Seite 1 trägt den Platz „übertragen“, jede Folgeseite Nr. und Einheit", async () => {
+describe("Einzel-PDF: Kopfzeile der Folgeseiten (R5-A3)", () => {
+  it.skipIf(!hatPdftotext)("Seite 1 trägt keine Zeile für Vermerke des Meldekopfs, jede Folgeseite Nr. und Einheit", async () => {
     const dd = await einzelPdfDokument(beispiel("grossbogen-verstaerkter-bergungszug.json"), qr(1), pdfBytes);
     const seiten = await seitenTexte(dd);
     expect(seiten.length).toBeGreaterThan(2);
-    expect(seiten[0]).toMatch(/Meldekopf:\s+Nr\. _+/);
-    // Das Kästchen ist gezeichnet (pdf-kaestchen.ts), im Text steht nur noch „übertragen von“.
-    expect(seiten[0]).toMatch(/übertragen +von/);
+    expect(seiten[0]).not.toMatch(/Meldekopf:|eingegangen _+|übertragen +von/);
     seiten.slice(1).forEach((t, i) => {
       expect(t).toContain("Verstärkter Bergungszug");
       expect(t).toContain(`Blatt ${i + 2} von ${seiten.length} dieses Bogens`);
