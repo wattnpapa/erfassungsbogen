@@ -1323,7 +1323,7 @@ function blankoHinweise(z: BlankoZeilen): Content {
               // Beiblatt (R5-A6): Der Vordruck fasst 4 Fahrzeuge und 6 Qualifikationen. Mehr gehört
               // auf einen zweiten Vordruck mit gleicher Einheit, nicht an den Rand.
               {
-                text: `Blatt ____ von ____   ·   Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen, dort die Einheit eintragen und hier die Blattzahl nachtragen.`,
+                text: `Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen und dort die Einheit eintragen.`,
                 bold: false,
                 fontSize: 7.5,
                 lineHeight: 1.25,
@@ -1903,7 +1903,7 @@ export function pdfDokument(
     header: blanko
       ? (seite) =>
           seite > 1
-            ? randZeile("Einheit: ______________________________   ·   Blatt ____ von ____")
+            ? randZeile("Einheit: ______________________________")
             : { text: "" }
       : (seite, gesamt) =>
           bogenKopfzeile(
