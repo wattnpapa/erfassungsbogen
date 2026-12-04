@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, raster, texterkennungFaktor, type Grau } from "./scan-bild";
+import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, raster, texterkennungFaktor, zellBild, type Grau } from "./scan-bild";
 
 /** Weißes Blatt auf grauem Grund mit einer gezeichneten Tabelle; `tinte` färbt Zellen ein. */
 function testbild(spalten: number, zeilen: number, tinte: [number, number][] = [], kopfVerschmolzen = false): Grau {
@@ -60,6 +60,42 @@ describe("bogenLesen", () => {
     const zellen = raster({ ...g, d }).tabellen.flatMap((t) => t.zeilen.flat()).filter((c) => c.h < 200);
     expect(zellen).toHaveLength(5);
     expect(zellen.filter((c) => !c.leer)).toHaveLength(1);
+  });
+
+  it("findet die Tabelle auch, wenn der Scanner die Linien in Punkte aufgelöst hat", () => {
+    // Schwarz-Weiß-Scan: weißes Blatt bis zum Rand, Linien ein Pixel dünn und nur jedes zweite bis dritte Pixel gesetzt.
+    const g = testbild(4, 6, [[1, 0], [1, 2]]);
+    const d = new Uint8Array(g.d.length).fill(255);
+    for (let y = 1; y < g.h - 1; y++) {
+      for (let x = 1; x < g.b - 1; x++) {
+        const p = y * g.b + x;
+        if (g.d[p]! > 40) continue;
+        // Von den 3 Pixel starken Linien bleibt die mittlere Reihe, davon 2 von 5 Pixeln.
+        const linie = g.d[p]! === 20;
+        const mitte = linie && ((g.d[p - g.b] === 20 && g.d[p + g.b] === 20) !== (g.d[p - 1] === 20 && g.d[p + 1] === 20) || (g.d[p - g.b] === 20 && g.d[p + g.b] === 20 && g.d[p - 1] === 20 && g.d[p + 1] === 20));
+        if (!linie || (mitte && (x + y) % 5 < 2)) d[p] = 0;
+      }
+    }
+    const erg = bogenLesen({ ...g, d });
+    const t = erg?.raster.tabellen.find((x) => x.art === "personal");
+    expect(t).toBeDefined();
+    expect(t!.zeilen).toHaveLength(6);
+    expect(t!.zeilen.every((z) => z.length === 4)).toBe(true);
+    expect(t!.zeilen[1]!.map((c) => !c.leer)).toEqual([true, false, true, false]);
+  });
+
+  it("nimmt einen dunklen Titelbalken als Zelle auf und kehrt ihn für die Texterkennung um", () => {
+    const g = testbild(4, 6);
+    // Balken über die erste Zeile, darin helle „Schrift".
+    for (let y = 205; y < 268; y++) g.d.fill(20, y * g.b + 125, y * g.b + 880);
+    for (let k = 0; k < 20; k++) for (let y = 225; y < 250; y++) g.d.fill(245, y * g.b + 200 + k * 14, y * g.b + 204 + k * 14);
+    const erg = bogenLesen(g);
+    const balken = erg?.raster.tabellen.flatMap((t) => t.zeilen.flat()).find((c) => c.dunkel);
+    expect(balken).toBeDefined();
+    expect(balken!.leer).toBe(false);
+    const bild = zellBild(erg!.bild, balken!);
+    // Umgekehrt ist der Balken hell und die Schrift dunkel: überwiegend helle Pixel.
+    expect(bild.d.filter((v) => v > 128).length).toBeGreaterThan(bild.d.length * 0.6);
   });
 
   it("erkennt zwei Spalten als Qualifikationstabelle", () => {

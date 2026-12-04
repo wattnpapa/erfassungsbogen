@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KontaktArt, MINUTEN_JE_TAG, OrganisationsTyp, StaerkeRolle } from "@bos/eeb-format/model";
-import { ScanFehler, bogenAusScan, erreichbarkeitLesen, rolleLesen, type ScanEingaben } from "./scan-bogen";
+import { KontaktArt, MINUTEN_JE_TAG, OrganisationsTyp, PersonalErfassung, StaerkeRolle } from "@bos/eeb-format/model";
+import { ScanFehler, bogenAusScan, erreichbarkeitLesen, rolleLesen, staerkeLesen, type ScanEingaben } from "./scan-bogen";
 
 const leer = (teil: Partial<ScanEingaben> = {}): ScanEingaben => ({
   organisation: OrganisationsTyp.THW,
@@ -139,5 +139,72 @@ describe("bogenAusScan", () => {
 
   it("meldet verständlich, wenn nichts eingetragen ist", () => {
     expect(() => bogenAusScan(leer({ personal: [person("", "", "")] }))).toThrow(ScanFehler);
+  });
+});
+
+describe("THW-Vorlage: Stärke und Führungskraft aus dem Kopf", () => {
+  const kopf = (teil: Partial<NonNullable<ScanEingaben["kopf"]>> = {}): NonNullable<ScanEingaben["kopf"]> => ({
+    einheitstyp: "",
+    ebenen: [{ bezeichnung: "Ortsverband", name: "Papenburg", kontakt: "05555-12345" }],
+    zeitraum: "",
+    ortAuftrag: "",
+    einsatzbeginn: "",
+    einsatzende: "",
+    fahrzeuge: [],
+    staerke: "0/1/4/5",
+    ansprechperson: "Jan Meyer",
+    ansprechFunktion: "Gruppenführer",
+    ...teil,
+  });
+
+  it("liest Stärkezahlen, auch mit Buchstaben-O und ohne Gesamtzahl", () => {
+    expect(staerkeLesen("0 / 1 / 4 / 5")).toEqual({ fuehrer: 0, unterfuehrer: 1, mannschaft: 4, gesamt: 5 });
+    expect(staerkeLesen("O/2/3")).toEqual({ fuehrer: 0, unterfuehrer: 2, mannschaft: 3, gesamt: 5 });
+    // Die Summe gilt, nicht eine verlesene vierte Zahl.
+    expect(staerkeLesen("1/1/4/8")?.gesamt).toBe(6);
+    expect(staerkeLesen("5")).toBeUndefined();
+    expect(staerkeLesen("")).toBeUndefined();
+  });
+
+  it("macht ohne Personalzeilen einen Bogen nur mit Stärke und Führungskraft", () => {
+    const { bogen, quittung } = bogenAusScan(
+      leer({ kopf: kopf({ fahrzeuge: [{ typ: "MTW", kennzeichen: "THW-65915", funkrufname: "", aenderungen: "", mobil: "0171 5550123" }] }) }),
+    );
+    expect(bogen.personalErfassung).toBe(PersonalErfassung.NUR_STAERKE);
+    expect(bogen.staerkeManuell).toEqual({ fuehrer: 0, unterfuehrer: 1, mannschaft: 4, gesamt: 5 });
+    expect(bogen.personal).toHaveLength(1);
+    expect(bogen.personal[0]).toMatchObject({ vorname: "Jan", nachname: "Meyer", staerkeRolle: StaerkeRolle.UNTERFUEHRER });
+    // Die eine Mobilnummer am Fahrzeug gehört zur Führungskraft.
+    expect(bogen.personal[0]!.kontakte).toEqual([expect.objectContaining({ art: KontaktArt.MOBIL, dienstlich: true })]);
+    expect(bogen.sonstiges ?? "").not.toContain("Mobil");
+    expect(bogen.einheit.hierarchie[0]).toMatchObject({ name: "Papenburg", telefon: "0555512345" });
+    expect(quittung.join(" ")).toContain("Stärke 0/1/4/5");
+    expect(quittung.join(" ")).toContain("Faxnummern");
+  });
+
+  it("ergänzt einen Funkrufnamen aus bloßen Zahlen um Heros und den Ortsverband", () => {
+    const { bogen } = bogenAusScan(leer({ kopf: kopf({ fahrzeuge: [{ typ: "LKW-K", kennzeichen: "THW-65909", funkrufname: "22/51", aenderungen: "" }] }) }));
+    expect(bogen.fahrzeuge[0]!.funkrufname).toMatchObject({ eigenerStandort: true, teile: [22, 51] });
+    expect(bogen.sonstiges ?? "").not.toContain("Funkrufname");
+  });
+
+  it("vergleicht die Stärke nur, wenn Personalzeilen vorliegen", () => {
+    const { bogen, quittung } = bogenAusScan(
+      leer({ personal: [person("GrFü", "UF", "Meyer, Jan"), person("He", "M", "Kuhn, Sandra")], kopf: kopf() }),
+    );
+    expect(bogen.personalErfassung).toBe(PersonalErfassung.VOLLSTAENDIG);
+    expect(bogen.staerkeManuell).toBeUndefined();
+    // Jan Meyer steht schon in den Zeilen und kommt nicht doppelt.
+    expect(bogen.personal).toHaveLength(2);
+    expect(quittung.join(" ")).toContain("weicht von den Personalzeilen ab");
+  });
+
+  it("legt mehrere Mobilnummern und eine unlesbare Stärke unter Sonstiges ab", () => {
+    const fz = (typ: string, mobil: string) => ({ typ, kennzeichen: "THW-1", funkrufname: "", aenderungen: "", mobil });
+    const { bogen } = bogenAusScan(leer({ kopf: kopf({ staerke: "viele", fahrzeuge: [fz("MTW", "0171 1111111"), fz("GKW", "0171 2222222")] }) }));
+    expect(bogen.personalErfassung).toBe(PersonalErfassung.VOLLSTAENDIG);
+    expect(bogen.sonstiges).toContain("Stärke laut Papier: viele");
+    expect(bogen.sonstiges).toContain("Mobil MTW: 0171 1111111");
+    expect(bogen.sonstiges).toContain("Mobil GKW: 0171 2222222");
   });
 });

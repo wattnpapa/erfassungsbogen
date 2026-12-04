@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { OrganisationsTyp } from "@bos/eeb-format/model";
 import { frageJaNein } from "./dialoge";
 import { ORG_OPTIONEN } from "./hilfen";
-import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, type Grau, type Raster, type Zelle } from "./scan-bild";
+import { ausschnitt, bogenLesen, einzeilig, gedreht, grauAusRgba, zellBild, type Grau, type Raster, type Zelle } from "./scan-bild";
 import { ScanFehler, bogenAusScan, type ScanEingaben, type ScanImport } from "./scan-bogen";
 import { kopfZuordnen, seitenStruktur, type KopfFeld, type KopfZelle, type ScanZelle, type SeitenStruktur } from "./scan-felder";
 import { grauAufCanvas, texterkennungStarten, type Gelesen, type Texterkennung } from "./scan-texterkennung";
@@ -173,7 +173,7 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
       const zelleLesen = async (s: Seite, z: Zelle, schluessel: string): Promise<Gelesen> => {
         const schon = gelesen.current.get(schluessel);
         if (schon) return schon;
-        const erg = await t.lesen(ausschnitt(s.bild!, z, -4), s.bild!.b, einzeilig(z, s.bild!.b));
+        const erg = await t.lesen(zellBild(s.bild!, z), s.bild!.b, einzeilig(z, s.bild!.b));
         gelesen.current.set(schluessel, erg);
         return erg;
       };
@@ -321,12 +321,21 @@ export function ScanInhalt({ organisation, onUebernehmen }: {
               ortAuftrag: wert("ortAuftrag"),
               einsatzbeginn: wert("einsatzbeginn"),
               einsatzende: wert("einsatzende"),
-              fahrzeuge: Array.from({ length: anzahl(["fahrzeugTyp", "kennzeichen", "funkrufname", "aenderungen"]) }, (_, i) => ({
+              fahrzeuge: Array.from({ length: anzahl(["fahrzeugTyp", "kennzeichen", "funkrufname", "aenderungen", "mobil"]) }, (_, i) => ({
                 typ: wert("fahrzeugTyp", i),
                 kennzeichen: wert("kennzeichen", i),
                 funkrufname: wert("funkrufname", i),
                 aenderungen: wert("aenderungen", i),
+                mobil: wert("mobil", i),
               })),
+              // Nur die THW-Vorlage hat diese Felder; ihr Fehlen heißt „anderer Bogen", nicht „leer".
+              ...(k.some((f) => f.art === "staerke" || f.art === "ansprechperson")
+                ? {
+                    staerke: wert("staerke"),
+                    ansprechperson: wert("ansprechperson"),
+                    ansprechFunktion: k.find((f) => f.art === "ansprechperson")?.funktion ?? "",
+                  }
+                : {}),
             },
     };
   }

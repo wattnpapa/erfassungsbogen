@@ -18,18 +18,20 @@ import {
   KontaktArt,
   MINUTEN_JE_TAG,
   OrganisationsTyp,
+  PersonalErfassung,
   StaerkeRolle,
   type Erfassungsbogen,
   type Fahrzeug,
   type HierarchieEbene,
   type Kontakt,
   type Person,
+  type Staerke,
   type VokabularWert,
 } from "@bos/eeb-format/model";
 import { alsBeruf } from "./beruf";
 import { ersteEbene, neuePerson, neuerBogen, orgLabel, vokabularFuer } from "./hilfen";
 import { kontaktAusNummer, rolleAusFunktion } from "./personal-schnell";
-import { KOPF_NICHT_GELESEN } from "./scan-felder";
+import { KOPF_NICHT_GELESEN, KOPF_NICHT_GELESEN_THW } from "./scan-felder";
 import {
   einheitstypLangform,
   funkrufnameLesen,
@@ -71,6 +73,8 @@ export interface ScanFahrzeug {
   kennzeichen: string;
   funkrufname: string;
   aenderungen: string;
+  /** Nur die THW-Vorlage: „Mobil:" im Fahrzeugblock. */
+  mobil?: string;
 }
 
 export interface ScanEingaben {
@@ -87,6 +91,11 @@ export interface ScanEingaben {
     einsatzbeginn: string;
     einsatzende: string;
     fahrzeuge: ScanFahrzeug[];
+    /** Nur die THW-Vorlage: Stärke im Kopf („0 / 1 / 4 / 5") und die Führungskraft daneben. */
+    staerke?: string;
+    ansprechperson?: string;
+    /** Gedruckte Funktion der Führungskraft („Gruppenführer", „Leiter MHP"). */
+    ansprechFunktion?: string;
   } | null;
 }
 
@@ -176,6 +185,26 @@ function nameUndKontakt(text: string): { name: string; kontakt: string } {
   const m = new RegExp(`^(.*?)\\s+(${KONTAKT_WORT}\\s*:.*)$`, "i").exec(t);
   return m ? { name: m[1]!, kontakt: m[2]! } : { name: t, kontakt: "" };
 }
+
+/**
+ * Stärke im Kopf der THW-Vorlage: „0 / 1 / 4 / 5", auch „0/1/4" (dann ist die
+ * Summe die Gesamtstärke). Eine von Hand geschriebene Null liest sich oft als
+ * „O". Passt die vierte Zahl nicht zur Summe, gilt die Summe.
+ */
+export function staerkeLesen(text: string): Staerke | undefined {
+  const zahlen = text.replace(/[Oo]/g, "0").match(/\d+/g)?.map(Number);
+  if (!zahlen || zahlen.length < 3 || zahlen.length > 4) return undefined;
+  const [fuehrer, unterfuehrer, mannschaft] = zahlen as [number, number, number];
+  if (fuehrer > 99 || unterfuehrer > 99 || mannschaft > 999) return undefined;
+  return { fuehrer, unterfuehrer, mannschaft, gesamt: fuehrer + unterfuehrer + mannschaft };
+}
+
+/** Funktion der Führungskraft aus dem gedruckten Wort im Kopf der THW-Vorlage. */
+const FUEHRUNG_THW: [RegExp, string, StaerkeRolle][] = [
+  [/^zug(führer|fü)|^zfü/i, "ZFü", StaerkeRolle.FUEHRER],
+  [/^gruppenf|^grfü|^gfü/i, "GrFü", StaerkeRolle.UNTERFUEHRER],
+  [/^truppf|^trfü/i, "TrFü", StaerkeRolle.UNTERFUEHRER],
+];
 
 /**
  * Gegengelesene Felder → Bogen und Quittung. Wirft ScanFehler, wenn nichts
@@ -314,6 +343,69 @@ export function bogenAusScan(e: ScanEingaben): ScanImport {
   });
   bogen.personal = personal;
   if (personal.length) uebernommen.push(anzahlText(personal.length, "Person", "Personen"));
+
+  // --- THW-Vorlage: Stärke und Führungskraft aus dem Kopf. Liegt die Seite mit
+  //     den Personalzeilen nicht vor, wird daraus ein Bogen „nur Stärke".
+  const staerkeText = sauber(kopf?.staerke ?? "");
+  const kopfStaerke = staerkeText ? staerkeLesen(staerkeText) : undefined;
+  const fuehrungName = sauber(kopf?.ansprechperson ?? "");
+  const mobilNummern = (kopf?.fahrzeuge ?? []).map((f) => sauber(f.mobil ?? "")).filter(Boolean);
+  let mobilVergeben = false;
+  if (fuehrungName && !namen.includes(namensform(fuehrungName))) {
+    const p = neuePerson();
+    if (fuehrungName.includes(",")) Object.assign(p, nameTeilen(fuehrungName));
+    else {
+      // Im Kopf steht der Name frei: „Vorname Nachname".
+      const woerter = fuehrungName.split(" ");
+      p.nachname = woerter.pop()!;
+      p.vorname = woerter.join(" ");
+    }
+    const gedruckt = sauber(kopf?.ansprechFunktion ?? "");
+    const bekannt = FUEHRUNG_THW.find(([muster]) => muster.test(gedruckt));
+    if (bekannt && org === OrganisationsTyp.THW) {
+      const g = grundfunktion(bekannt[1]);
+      if (g.wert) p.funktionen = [g.wert];
+    } else if (gedruckt) p.funktionen = [{ freitext: gedruckt }];
+    p.staerkeRolle = bekannt?.[2] ?? StaerkeRolle.UNTERFUEHRER;
+    // Die Mobilnummer am ersten Fahrzeug ist die der Führungskraft, wenn es nur eine gibt.
+    if (mobilNummern.length === 1) {
+      const k = kontaktAusNummer(mobilNummern[0]!);
+      if (k) {
+        p.kontakte = [{ ...k, art: KontaktArt.MOBIL, wert: rufnummer(k.wert ?? ""), dienstlich: true }];
+        mobilVergeben = true;
+      }
+    }
+    personal.unshift(p);
+    namen.unshift(namensform(fuehrungName));
+    uebernommen.push("Führungskraft aus dem Kopf");
+  }
+  if (!mobilVergeben) {
+    (kopf?.fahrzeuge ?? []).forEach((f, i) => {
+      const nummer = sauber(f.mobil ?? "");
+      if (!nummer) return;
+      sonstiges.push(`Mobil ${sauber(f.typ) || `Fahrzeug ${i + 1}`}: ${nummer}`);
+      sonstigesArten.push("Mobilnummern an Fahrzeugen");
+    });
+  }
+  if (kopfStaerke) {
+    const nurKopf = e.personal.every((p) => !sauber(p.name));
+    if (nurKopf) {
+      bogen.personalErfassung = PersonalErfassung.NUR_STAERKE;
+      bogen.staerkeManuell = kopfStaerke;
+      uebernommen.push(`Stärke ${kopfStaerke.fuehrer}/${kopfStaerke.unterfuehrer}/${kopfStaerke.mannschaft}/${kopfStaerke.gesamt}`);
+      hinweise.push("Personalzeilen lagen nicht vor: Der Bogen führt nur die Stärke aus dem Kopf. Die Personen lassen sich in Schritt 3 nachtragen.");
+    } else {
+      const f = personal.filter((p) => p.staerkeRolle === StaerkeRolle.FUEHRER).length;
+      const uf = personal.filter((p) => p.staerkeRolle === StaerkeRolle.UNTERFUEHRER).length;
+      const m = personal.length - f - uf;
+      if (f !== kopfStaerke.fuehrer || uf !== kopfStaerke.unterfuehrer || m !== kopfStaerke.mannschaft) {
+        hinweise.push(`Die Stärke im Kopf (${kopfStaerke.fuehrer}/${kopfStaerke.unterfuehrer}/${kopfStaerke.mannschaft}) weicht von den Personalzeilen ab (${f}/${uf}/${m}), bitte prüfen.`);
+      }
+    }
+  } else if (staerkeText) {
+    sonstiges.push(`Stärke laut Papier: ${staerkeText}`);
+    sonstigesArten.push("Stärke (nicht lesbar)");
+  }
   if (ohneKomma) {
     hinweise.push(
       `Bei ${anzahlText(ohneKomma, "Namen", "Namen")} fehlt das Komma: Das erste Wort steht als Nachname, bitte Vor- und Nachnamen prüfen.`,
@@ -360,7 +452,9 @@ export function bogenAusScan(e: ScanEingaben): ScanImport {
     const f: Fahrzeug = { typ: imVok ? { code: imVok.code } : typ ? { freitext: typ } : {} };
     if (kennzeichen) f.kennzeichen = kennzeichen;
     if (furn) {
-      const fr = funkrufnameLesen(furn, ersterName);
+      // THW-Vorlage: Oft stehen nur die Zahlen da („22/51") — gemeint ist „Heros <Ortsverband> 22/51".
+      const voll = org === OrganisationsTyp.THW && ersterName && /^\d+(\s*\/\s*\d+)+$/.test(furn) ? `Heros ${ersterName} ${furn}` : furn;
+      const fr = funkrufnameLesen(voll, ersterName);
       if (fr) f.funkrufname = fr;
       else {
         sonstiges.push(`Funkrufname ${typ || `Fahrzeug ${fahrzeuge.length + 1}`}: ${furn}`);
@@ -388,7 +482,7 @@ export function bogenAusScan(e: ScanEingaben): ScanImport {
   if (arten.length) quittung.push(`Unter „Sonstiges“ eingetragen: ${arten.join(", ")}.`);
   quittung.push(
     kopf
-      ? `Nicht vom Papier gelesen werden ${KOPF_NICHT_GELESEN} — bitte im Bogen prüfen und nachtragen.`
+      ? `Nicht vom Papier gelesen werden ${kopf.staerke != null ? KOPF_NICHT_GELESEN_THW : KOPF_NICHT_GELESEN} — bitte im Bogen prüfen und nachtragen.`
       : "Der Kopf des Bogens (Einheit, Zeitraum, Auftrag, Fahrzeuge, Sofortbedarf) ließ sich nicht zuordnen — bitte im Bogen von Hand eintragen.",
   );
   if (kopf && !sauber(kopf.einheitstyp)) hinweise.push("Der Einheitstyp ist offen, bitte in Schritt 1 auswählen.");
