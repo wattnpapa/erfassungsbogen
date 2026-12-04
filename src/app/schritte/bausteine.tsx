@@ -19,6 +19,8 @@ export type SchrittProps = {
   aendern: (patch: Partial<Erfassungsbogen>) => void;
   /** Sprung zu einem anderen Assistenten-Schritt — Hinweise, die dorthin zeigen, werden damit antippbar. */
   geheZu?: (schritt: number) => void;
+  /** Id des Felds, zu dem ein Prüfpunkt gerade führt — der Schritt klappt auf, was es verdeckt. */
+  zielFeld?: string | null;
 };
 
 /** Feldname des umschließenden <Feld> — Auswahllisten beschriften sich daraus. */

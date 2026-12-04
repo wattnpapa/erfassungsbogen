@@ -20,10 +20,17 @@ import {
   type Erfassungsbogen,
 } from "@bos/eeb-format/model";
 import { neuePerson, neuerBogen } from "../hilfen";
-import { SchrittPersonal, kraftfahrerHinweis } from "./personal";
+import { SchrittPersonal, kraftfahrerHinweis, personKurzzeile } from "./personal";
 import { stanPersonalVorbelegung } from "@bos/vokabulare/thw-stan-personal";
 
 const buehne = () => render(<SchrittBuehne komponente={SchrittPersonal} />);
+
+/** Klappt alle Personenkarten auf: Sortieren, Entfernen und die weiteren Angaben stehen in den Details. */
+async function detailsAuf(nutzer: ReturnType<typeof userEvent.setup>) {
+  for (const knopf of [...document.querySelectorAll<HTMLElement>("button.person-mehr[aria-expanded='false']")]) {
+    await nutzer.click(knopf);
+  }
+}
 
 /** Startbogen einer DLRG-Einheit — sonst ist der frische Bogen immer THW. */
 const dlrgBogen = () => {
@@ -526,6 +533,7 @@ describe("Schritt Personal", () => {
         bogen={{ ...neuerBogen(), personal: [{ ...neuePerson(), vorname: "Paul", nachname: "Stein" }, { ...neuePerson(), vorname: "Eva", nachname: "Berg" }] }}
       />,
     );
+    await detailsAuf(nutzer);
     await nutzer.click(screen.getByRole("button", { name: "Stein, Paul entfernen" }));
     const frage = document.querySelector<HTMLDialogElement>("dialog[aria-label='Stein, Paul entfernen?']")!;
     await nutzer.click(within(frage).getByRole("button", { name: "Person entfernen" }));
@@ -559,6 +567,7 @@ describe("Schritt Personal", () => {
       ],
     };
     const erste = render(<SchrittBuehne komponente={SchrittPersonal} bogen={ausgang} />);
+    await detailsAuf(nutzer);
     await nutzer.click(screen.getByRole("button", { name: "Berg, Eva entfernen" }));
     const frage = document.querySelector<HTMLDialogElement>("dialog[aria-label='Berg, Eva entfernen?']")!;
     await nutzer.click(within(frage).getByRole("button", { name: "Person entfernen" }));
@@ -589,6 +598,7 @@ describe("Schritt Personal", () => {
         }}
       />,
     );
+    await detailsAuf(nutzer);
     for (const name of ["Berg, Eva", "Stein, Paul"]) {
       await nutzer.click(screen.getByRole("button", { name: `${name} entfernen` }));
       const frage = document.querySelector<HTMLDialogElement>(`dialog[aria-label='${name} entfernen?']`)!;
@@ -1050,6 +1060,7 @@ describe("Personal umsortieren", () => {
   it("hebt eine Person in den Detail-Karten um einen Platz", async () => {
     const nutzer = userEvent.setup();
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={drei()} />);
+    await detailsAuf(nutzer);
 
     await nutzer.click(screen.getByRole("button", { name: "Person 3 nach oben" }));
 
@@ -1059,6 +1070,7 @@ describe("Personal umsortieren", () => {
   it("setzt die zuletzt angelegte Person mit einem Griff an die erste Stelle", async () => {
     const nutzer = userEvent.setup();
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={drei()} />);
+    await detailsAuf(nutzer);
 
     await nutzer.click(screen.getByRole("button", { name: "Person 3 an die erste Stelle" }));
 
@@ -1115,6 +1127,7 @@ describe("Personal umsortieren", () => {
   it("lässt den Fokus mit der verschobenen Person wandern", async () => {
     const nutzer = userEvent.setup();
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={drei()} />);
+    await detailsAuf(nutzer);
 
     await nutzer.click(screen.getByRole("button", { name: "Person 3 nach oben" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Person 2 nach oben" }));
@@ -1720,6 +1733,7 @@ describe("Vorbelegte Funktion überlebt Herumklicken (OV Chemnitz)", () => {
     );
     const karten = screen.queryByRole("radio", { name: "Alle Angaben (Karten)" });
     if (karten) await nutzer.click(karten);
+    await detailsAuf(nutzer);
     const funktionen = () => JSON.stringify(letzt!.personal.map((p) => p.funktionen));
     const vorher = funktionen();
     expect(vorher).toContain('"code"');
@@ -1768,5 +1782,79 @@ describe("Geschlecht geprüft — Häkchen zum Vorbelegungs-Hinweis", () => {
     b.personal[1] = { ...b.personal[1]!, geschlecht: Geschlecht.W };
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={b} />);
     expect(screen.queryByRole("checkbox", { name: /Geschlecht geprüft/ })).toBeNull();
+  });
+});
+
+/**
+ * Rückmeldung aus den Einheiten: Die Kartenansicht war als Liste ausgeklappter Formulare
+ * nicht zu überblicken. Jede Karte zeigt Name und „Zählt als", der Rest steht hinter „Details".
+ */
+describe("Personenkarten sind eingeklappt", () => {
+  const zwei = () => ({
+    ...neuerBogen(),
+    personal: [
+      { ...neuePerson(), vorname: "Paul", nachname: "Stein" },
+      { ...neuePerson(), vorname: "Eva", nachname: "Berg", geschlecht: Geschlecht.W },
+    ],
+  });
+
+  it("zeigt Name und „Zählt als“ direkt, die weiteren Angaben erst nach „Details“", async () => {
+    const nutzer = userEvent.setup();
+    render(<SchrittBuehne komponente={SchrittPersonal} bogen={zwei()} />);
+    expect(screen.getAllByLabelText("Vorname")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Zählt als")).toHaveLength(2);
+    expect(screen.queryByLabelText("Geschlecht")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Berg, Eva entfernen" })).toBeNull();
+
+    const knopf = screen.getByRole("button", { name: "Details zu Berg, Eva" });
+    expect(knopf.getAttribute("aria-expanded")).toBe("false");
+    expect(knopf.textContent).toContain("weiblich");
+    await nutzer.click(knopf);
+    expect(knopf.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByLabelText("Geschlecht")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Berg, Eva entfernen" })).toBeDefined();
+
+    // Eine Eingabe in der offenen Karte lässt sie offen.
+    await nutzer.type(screen.getByDisplayValue("Eva"), "-Maria");
+    expect(screen.getAllByLabelText("Geschlecht")).toHaveLength(1);
+    await nutzer.click(screen.getByRole("button", { name: "Details zu Berg, Eva-Maria schließen" }));
+    expect(screen.queryByLabelText("Geschlecht")).toBeNull();
+  });
+
+  it("öffnet die neu angelegte Person und die einzige Person eines Bogens", async () => {
+    const nutzer = userEvent.setup();
+    const eine = render(<SchrittBuehne komponente={SchrittPersonal} bogen={{ ...neuerBogen(), personal: [neuePerson()] }} />);
+    expect(screen.getAllByLabelText("Geschlecht")).toHaveLength(1);
+    eine.unmount();
+
+    render(<SchrittBuehne komponente={SchrittPersonal} bogen={zwei()} />);
+    await nutzer.click(screen.getAllByRole("button", { name: /^\+ Person hinzufügen/ })[0]!);
+    expect(screen.getAllByLabelText("Vorname")).toHaveLength(3);
+    expect(screen.getAllByLabelText("Geschlecht")).toHaveLength(1);
+    expect(document.querySelector("[data-person-index='2'] #feld-geschlecht-2")).not.toBeNull();
+  });
+
+  it("öffnet die Karte, in die ein Prüfpunkt führt", () => {
+    render(<SchrittBuehne komponente={SchrittPersonal} bogen={zwei()} zielFeld="feld-geschlecht-0" />);
+    expect(document.getElementById("feld-geschlecht-0")).not.toBeNull();
+    expect(document.getElementById("feld-geschlecht-1")).toBeNull();
+  });
+
+  it("die Kurzzeile nennt, was von der Vorgabe abweicht, und Rufnummern nur als Anzahl", () => {
+    expect(personKurzzeile(neuePerson(), "Riesa")).toBe("männlich");
+    expect(
+      personKurzzeile(
+        {
+          ...neuePerson(),
+          geschlecht: Geschlecht.W,
+          ernaehrung: Ernaehrung.VEGAN,
+          fahrerlaubnis: Fahrerlaubnis.C,
+          dienststelle: "Meißen",
+          zusatzqualifikationen: [{ freitext: "Motorsäge Modul B" }, { freitext: "Beruf: Elektriker" }],
+          kontakte: [{ art: KontaktArt.MOBIL, dienstlich: true, wert: "01515550123" }],
+        },
+        "Riesa",
+      ),
+    ).toBe("weiblich · vegan · Fahrerlaubnis C · aus Meißen · Motorsäge Modul B · Elektriker · 1 Erreichbarkeit");
   });
 });

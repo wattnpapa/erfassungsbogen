@@ -148,6 +148,8 @@ describe("R17-D2/S5 „⇑“ sagt, wer jetzt Ansprechperson ist", () => {
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={startMitPersonen()} />);
     const namen = () => (screen.getAllByLabelText("Nachname") as HTMLInputElement[]).map((f) => f.value);
     expect(namen()).toEqual(["Lehmann", "Krause", "Schulz", "Brandt"]);
+    // Die Pfeile stehen in den Details der Karten.
+    for (const knopf of [...document.querySelectorAll<HTMLElement>("button.person-mehr[aria-expanded='false']")]) await nutzer.click(knopf);
     // Platz 3 nach oben auf Platz 2: Ansprechperson bleibt.
     await nutzer.click(screen.getByRole("button", { name: "Person 3 nach oben" }));
     expect(document.querySelector(".quittung-daumen")).toBeNull();

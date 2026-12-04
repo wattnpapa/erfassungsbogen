@@ -16,6 +16,8 @@ export function SchrittBuehne(props: {
   bogen?: Erfassungsbogen;
   /** Sieht jeden Bogenstand nach einer Änderung — für Tests, die prüfen, WAS gespeichert wird. */
   beobachten?: (b: Erfassungsbogen) => void;
+  /** Feld, zu dem ein Prüfpunkt gerade führt (wie `zielFeld` in der App). */
+  zielFeld?: string;
 }) {
   const { komponente: Schritt, beobachten } = props;
   const [bogen, setBogen] = useState<Erfassungsbogen>(() => props.bogen ?? neuerBogen());
@@ -24,7 +26,7 @@ export function SchrittBuehne(props: {
   }, [bogen, beobachten]);
   return (
     <>
-      <Schritt bogen={bogen} aendern={(patch) => setBogen((b) => ({ ...b, ...patch }))} />
+      <Schritt bogen={bogen} aendern={(patch) => setBogen((b) => ({ ...b, ...patch }))} zielFeld={props.zielFeld} />
       {/* Wie in der App: Rückfragen brauchen die Dialogschicht, sonst wartet ein
           `await frageJaNein(...)` im Schritt für immer. */}
       <Dialogschicht />

@@ -1567,6 +1567,42 @@
       /* Der Rumpf beginnt links wie rechts auf derselben Höhe. */
       .person-koerper > * > :first-child { margin-top: 0; }
     }
+    /* Personenkarte, eingeklappt (personal.tsx): Name und „Zählt als" stehen
+       immer da, alles Weitere hinter „Details". Ausgeklappt maß jede Karte
+       600 px (Telefon: 1400), neun Personen waren eine Formularwand ohne
+       Überblick. Der Knopf ist die ganze Zeile unter dem Kopf: links leise,
+       was schon eingetragen ist, rechts das Wort, das sie öffnet. */
+    .karte.eintrag.person { margin-bottom: var(--r-3); padding-bottom: 0; }
+    .karte.eintrag.person.offen { margin-block: var(--r-4); padding-bottom: var(--r-3); border-color: var(--text-2); }
+    .person-kopf { border-bottom: none; padding-bottom: 0; }
+    /* Vor- und Nachname passen auf dem Telefon nebeneinander. */
+    .person-kopf > label.feld { flex: 1 1 7rem; }
+    .person-kopf > label.feld.mittel { flex: 1 1 9rem; }
+    button.person-mehr {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--r-3);
+      width: 100%; margin-top: var(--r-3); padding: var(--r-2) 0;
+      min-height: calc(var(--ziel-basis) + var(--ziel));
+      border: none; border-top: var(--strich) solid var(--linie-fein); border-radius: 0;
+      background: none; box-shadow: none; color: var(--text-2);
+      font-size: var(--t-s); font-weight: 400; text-align: left;
+    }
+    .person-kurz { min-width: 0; overflow-wrap: anywhere; }
+    .person-mehr-wort { flex: 0 0 auto; color: var(--text); font-weight: 600; }
+    @media (hover: hover) { button.person-mehr:hover { background: none; } button.person-mehr:hover .person-mehr-wort { text-decoration: underline; } }
+    .person-details { padding-top: var(--r-2); }
+    /* Ordnen und Entfernen am Ende der Details, vom Rumpf abgesetzt. */
+    .person-aktionen {
+      align-items: center; margin-top: var(--r-4); padding-top: var(--r-3);
+      border-top: var(--strich) solid var(--linie-fein);
+    }
+    .person-aktionen-titel { color: var(--text-2); font-size: var(--t-xs); font-weight: 600; }
+    .person-aktionen > .entfernen { float: none; display: inline-block; margin: 0 0 0 auto; }
+    /* „+ eigener Text" erscheint erst mit der Eingabe: Als ausgegrauter Knopf
+       stand er dreimal je Person neben einem leeren Feld. */
+    .person-faehigkeiten .chips > button:disabled { display: none; }
+    /* Linke und rechte Spalte beginnen auf einer Höhe (das Feld in der Zeile
+       links trug 0.4rem mehr als das Feld rechts). */
+    .person-merkmale > .zeile:first-child > label.feld { margin-top: 0; }
     /* Auf dem Telefon ist neben einem schwebenden Knopf keine Spalte mehr übrig:
        Feldzeilen bilden einen eigenen Blockkontext und schrumpfen auf den Rest
        zwischen den Floats — aus Eingabefeldern werden Streifen von 50 px. Auf

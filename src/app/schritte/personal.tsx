@@ -602,6 +602,51 @@ function SortierKnoepfe(props: {
   );
 }
 
+const GESCHLECHT_WORT: Record<Geschlecht, string> = {
+  [Geschlecht.M]: "männlich",
+  [Geschlecht.W]: "weiblich",
+  [Geschlecht.D]: "divers",
+};
+
+/**
+ * Kurzzeile einer eingeklappten Personenkarte: was hinter „Details" steht, ohne
+ * sie zu öffnen. Die Funktionen fehlen hier, sie stehen schon in der Zeile mit
+ * der laufenden Nummer. „Fleisch" und „wie die Einheit" sind die Vorgaben und
+ * bleiben weg — sonst stünde in jeder Zeile dasselbe, und die Abweichung, nach
+ * der man sucht, ginge darin unter. Rufnummern erscheinen nur als Anzahl: die
+ * Zeile steht offen in der Liste, auch auf dem Beamer.
+ */
+export function personKurzzeile(
+  p: Person,
+  einheitsDienststelle: string,
+): string {
+  const { qualifikationen, berufe } = qualifikationenUndBerufe(p);
+  const klassen = alleFahrerlaubnisse(p).map((k) => FE_TEXT[k]);
+  const dienststelle = abweichendeDienststelle(
+    p.dienststelle ?? "",
+    einheitsDienststelle,
+  );
+  return [
+    GESCHLECHT_WORT[p.geschlecht],
+    p.ernaehrung === Ernaehrung.VEGETARISCH
+      ? "vegetarisch"
+      : p.ernaehrung === Ernaehrung.VEGAN
+        ? "vegan"
+        : "",
+    klassen.length > 0 ? `Fahrerlaubnis ${klassen.join(", ")}` : "",
+    dienststelle ? `aus ${dienststelle.trim()}` : "",
+    ...qualifikationen.map((q) => q.freitext?.trim() ?? ""),
+    ...berufe.map((b) => berufText(b).trim()),
+    p.kontakte.length === 1
+      ? "1 Erreichbarkeit"
+      : p.kontakte.length > 1
+        ? `${p.kontakte.length} Erreichbarkeiten`
+        : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 function PersonKarte(props: {
   person: Person;
   org: OrganisationsTyp;
@@ -611,6 +656,9 @@ function PersonKarte(props: {
   berufVorschlaege: readonly FreitextVorschlag[];
   /** Häufigste Funktionen der Einheit — das leere Funktionsfeld bietet sie zum Antippen an (R2-G5). */
   haeufigeFunktionen: readonly VokabularWert[];
+  /** Details aufgeklappt? Eingeklappt zeigt die Karte Name, „Zählt als" und eine Kurzzeile. */
+  offen: boolean;
+  umschalten: () => void;
   /** Gerade hinzugefügt: die Karte stempelt sich einmal ein. */
   frisch?: boolean;
   /** Von „+ Person hinzufügen": Geschlecht und Ernährung sind noch Vorgaben (R4-H4). */
@@ -644,6 +692,8 @@ function PersonKarte(props: {
     vorschlaege,
     berufVorschlaege,
     haeufigeFunktionen,
+    offen,
+    umschalten,
     frisch,
     neueVorgabe,
     index,
@@ -670,7 +720,11 @@ function PersonKarte(props: {
   const funktionen = vokabularFuer(org, "funktion");
   const { qualifikationen, berufe } = qualifikationenUndBerufe(p);
   return (
-    <div className="karte eintrag" ref={karte} data-person-index={index}>
+    <div
+      className={`karte eintrag person${offen ? " offen" : ""}`}
+      ref={karte}
+      data-person-index={index}
+    >
       {/* Kopf des Eintrags: wer die Person ist und welche Stärkerolle sie vor
           Ort ausfüllt — die einzige Auskunft, nach der man in einer Liste von
           zwölf Personen sucht. Sie steht darum allein in der breitesten Zeile,
@@ -689,7 +743,7 @@ function PersonKarte(props: {
           ` · ${platzText(p, org)}`}
         {nichtGezaehlt && " · nicht gezählt"}
       </p>
-      <div className="zeile eintrag-kopf">
+      <div className="zeile eintrag-kopf person-kopf">
         {/* Die Person auf dem Bogen, nicht der Gerätebesitzer: ohne
             autocomplete schlug das Telefon für jede Person den eigenen Namen
             vor (R2-M6). */}
@@ -736,170 +790,203 @@ function PersonKarte(props: {
             <span aria-hidden="true">☎ </span>Erreichbar für Rückfragen
           </span>
         )}
-        <SortierKnoepfe
-          index={index}
-          anzahl={anzahl}
-          gruppe="karte"
-          verschieben={verschieben}
-        />
-        <button
-          type="button"
-          className="entfernen"
-          aria-label={`${bezeichnung} entfernen`}
-          onClick={async (e) => {
-            // Die Stelle des Fingers — nach der Rückfrage zählt sonst nur der
-            // Tipp auf „Person entfernen" im Dialog (R3-D3).
-            const ort =
-              e.detail > 0 ? { x: e.clientX, y: e.clientY } : undefined;
-            /* Rückfrage nur, wenn etwas verloren geht: eine eben danebengetippte
-               leere Karte verschwindet sofort, eine ausgefüllte erst nach
-               Bestätigung. Ohne diese Rückfrage war das Löschen die einzige
-               zerstörende Aktion der App, die still ausführte — „Neuer Bogen"
-               und „Entwurf verwerfen" fragen beide, und ein Dutzend Felder einer
-               Person wiegt nicht weniger. Der Name steht in der Frage, weil die
-               Liste zwölf gleich aussehende Karten führen kann. */
-            if (
-              !personLeer(p) &&
-              !(await frageJaNein({
-                titel: `${bezeichnung} entfernen?`,
-                text: `Die Angaben dieser Person werden entfernt — Name, Funktionen, Qualifikationen und Erreichbarkeiten. „Rückgängig“ in der Leiste unten holt sie zurück.${props.ansprechSatz ? ` ${props.ansprechSatz}` : ""}`,
-                ok: "Person entfernen",
-                gefahr: true,
-              }))
-            ) {
-              return;
-            }
-            mitAbgang(karte.current, () => entfernen(ort));
-          }}
-        >
-          Person entfernen
-        </button>
       </div>
-      {ansprech && (
-        <p className="hinweis ansprech-regel" id={`ansprech-regel-${index}`}>
-          Die erste Person der Liste steht im PDF und in der Meldung als
-          Ansprechperson — bei ihr fragt der Meldekopf nach.
-          {anzahl > 1 &&
-            " Eine andere Person mit ▲/▼ an die erste Stelle setzen."}
-        </p>
-      )}
-      {/* Rumpf des Eintrags in zwei Spalten, sobald die Karte breit genug ist:
-          links die feststehenden Merkmale der Person, rechts, was sie kann und
-          wie man sie erreicht. Untereinander gestapelt braucht eine Person auf
-          dem Desktop zehn Zeilen bei halb leerer rechter Kartenhälfte — bei
-          zwölf Personen scrollt der Zugführer durch viereinhalb Bildschirme
-          Weißraum. Die Lesefolge bleibt dieselbe: erst links, dann rechts. */}
-      <div className="person-koerper">
-        <div className="person-merkmale">
-          <div className="zeile">
-            <Feld titel="Geschlecht" schmal>
-              <Auswahl
-                id={`feld-geschlecht-${props.index}`}
-                value={p.geschlecht}
-                className={vorgabe.geschlecht ? "vorgabe-offen" : undefined}
-                onFocus={() => setVorgabe((v) => ({ ...v, geschlecht: false }))}
-                onChange={(e) => {
-                  setVorgabe((v) => ({ ...v, geschlecht: false }));
-                  set({ geschlecht: Number(e.target.value) });
-                }}
-              >
-                <option value={Geschlecht.M}>M</option>
-                <option value={Geschlecht.W}>W</option>
-                <option value={Geschlecht.D}>D</option>
-              </Auswahl>
-            </Feld>
-            <Feld titel="Ernährung" schmal>
-              <Auswahl
-                value={p.ernaehrung}
-                className={vorgabe.ernaehrung ? "vorgabe-offen" : undefined}
-                onFocus={() => setVorgabe((v) => ({ ...v, ernaehrung: false }))}
-                onChange={(e) => {
-                  setVorgabe((v) => ({ ...v, ernaehrung: false }));
-                  set({ ernaehrung: Number(e.target.value) });
-                }}
-              >
-                <option value={Ernaehrung.FLEISCH}>Fleisch</option>
-                <option value={Ernaehrung.VEGETARISCH}>Vegetarisch</option>
-                <option value={Ernaehrung.VEGAN}>Vegan</option>
-              </Auswahl>
-            </Feld>
-            <FahrerlaubnisFeld person={p} set={set} />
-          </div>
-          <DienststelleFeld
-            person={p}
-            set={set}
-            einheitsDienststelle={props.einheitsDienststelle}
-            index={index}
-            org={org}
-            ovVerzeichnis={props.ovVerzeichnis}
-          />
-          {(vorgabe.geschlecht || vorgabe.ernaehrung) && (
-            <p className="hinweis warnung-text vorgabe-hinweis" role="status">
-              {vorgabe.geschlecht && vorgabe.ernaehrung
-                ? "Geschlecht und Ernährung sind nur vorbelegt (M, Fleisch) — bitte wählen."
-                : vorgabe.geschlecht
-                  ? "Geschlecht ist nur vorbelegt (M) — bitte wählen."
-                  : "Ernährung ist nur vorbelegt (Fleisch) — bitte wählen."}{" "}
-              Beides zählt in Unterbringung und Verpflegung.
+      {/* Eingeklappt ist die Regel: Als ausgeklappte Formulare maßen neun
+          Personen auf dem Telefon 13 000 px, und niemand fand in der Liste
+          mehr eine Person wieder. Name und „Zählt als" bleiben in jeder Karte
+          direkt änderbar — das sind die Angaben, die beim Erfassen jede Person
+          braucht; alles Weitere steht hinter diesem Knopf, die Kurzzeile sagt,
+          was dort schon eingetragen ist. */}
+      <button
+        type="button"
+        className="person-mehr"
+        aria-expanded={offen}
+        aria-controls={`person-details-${index}`}
+        // Der Name des Knopfs bleibt kurz und fest; die Kurzzeile ist seine Beschreibung.
+        aria-label={`Details zu ${bezeichnung}${offen ? " schließen" : ""}`}
+        aria-describedby={offen ? undefined : `person-kurz-${index}`}
+        onClick={umschalten}
+      >
+        <span className="person-kurz" id={`person-kurz-${index}`}>
+          {offen ? "" : personKurzzeile(p, props.einheitsDienststelle)}
+        </span>
+        <span className="person-mehr-wort">
+          {offen ? "Details schließen ▴" : "Details ▾"}
+        </span>
+      </button>
+      {offen && (
+        <div className="person-details" id={`person-details-${index}`}>
+          {ansprech && (
+            <p className="hinweis ansprech-regel" id={`ansprech-regel-${index}`}>
+              Die erste Person der Liste steht im PDF und in der Meldung als
+              Ansprechperson — bei ihr fragt der Meldekopf nach.
+              {anzahl > 1 &&
+                " Eine andere Person mit ▲/▼ unten in ihren Details an die erste Stelle setzen."}
             </p>
           )}
+          {/* Rumpf des Eintrags in zwei Spalten, sobald die Karte breit genug ist:
+              links die feststehenden Merkmale der Person, rechts, was sie kann und
+              wie man sie erreicht. Untereinander gestapelt braucht eine Person auf
+              dem Desktop zehn Zeilen bei halb leerer rechter Kartenhälfte — bei
+              zwölf Personen scrollt der Zugführer durch viereinhalb Bildschirme
+              Weißraum. Die Lesefolge bleibt dieselbe: erst links, dann rechts. */}
+          <div className="person-koerper">
+            <div className="person-merkmale">
+              <div className="zeile">
+                <Feld titel="Geschlecht" schmal>
+                  <Auswahl
+                    id={`feld-geschlecht-${props.index}`}
+                    value={p.geschlecht}
+                    className={vorgabe.geschlecht ? "vorgabe-offen" : undefined}
+                    onFocus={() => setVorgabe((v) => ({ ...v, geschlecht: false }))}
+                    onChange={(e) => {
+                      setVorgabe((v) => ({ ...v, geschlecht: false }));
+                      set({ geschlecht: Number(e.target.value) });
+                    }}
+                  >
+                    <option value={Geschlecht.M}>M</option>
+                    <option value={Geschlecht.W}>W</option>
+                    <option value={Geschlecht.D}>D</option>
+                  </Auswahl>
+                </Feld>
+                <Feld titel="Ernährung" schmal>
+                  <Auswahl
+                    value={p.ernaehrung}
+                    className={vorgabe.ernaehrung ? "vorgabe-offen" : undefined}
+                    onFocus={() => setVorgabe((v) => ({ ...v, ernaehrung: false }))}
+                    onChange={(e) => {
+                      setVorgabe((v) => ({ ...v, ernaehrung: false }));
+                      set({ ernaehrung: Number(e.target.value) });
+                    }}
+                  >
+                    <option value={Ernaehrung.FLEISCH}>Fleisch</option>
+                    <option value={Ernaehrung.VEGETARISCH}>Vegetarisch</option>
+                    <option value={Ernaehrung.VEGAN}>Vegan</option>
+                  </Auswahl>
+                </Feld>
+                <FahrerlaubnisFeld person={p} set={set} />
+              </div>
+              <DienststelleFeld
+                person={p}
+                set={set}
+                einheitsDienststelle={props.einheitsDienststelle}
+                index={index}
+                org={org}
+                ovVerzeichnis={props.ovVerzeichnis}
+              />
+              {(vorgabe.geschlecht || vorgabe.ernaehrung) && (
+                <p className="hinweis warnung-text vorgabe-hinweis" role="status">
+                  {vorgabe.geschlecht && vorgabe.ernaehrung
+                    ? "Geschlecht und Ernährung sind nur vorbelegt (M, Fleisch) — bitte wählen."
+                    : vorgabe.geschlecht
+                      ? "Geschlecht ist nur vorbelegt (M) — bitte wählen."
+                      : "Ernährung ist nur vorbelegt (Fleisch) — bitte wählen."}{" "}
+                  Beides zählt in Unterbringung und Verpflegung.
+                </p>
+              )}
+            </div>
+            <div className="person-faehigkeiten">
+              <Feld titel="Funktionen / Zusatzfunktionen">
+                <VokabListe
+                  werte={p.funktionen}
+                  aendern={(w) => set({ funktionen: w })}
+                  tabelle={funktionen}
+                  hinzufuegenText="Funktion"
+                  suchhinweis={kraftfahrerHinweis}
+                  haeufige={haeufigeFunktionen}
+                />
+              </Feld>
+              {/* Zusatzqualifikationen kennen kein Code-Vokabular: Lehrgang oder
+                  externe Berechtigung wandern als Freitext in den Bogen (THW: die
+                  Qualifikationen aus THWin); die DLRG-Ausbildungskennzahlen dienen
+                  als Tipphilfe. Berufe stehen darunter in einem eigenen Feld und
+                  landen mit dem Präfix „Beruf: " im selben Bogenfeld (beruf.ts) —
+                  so bleibt das Transportformat unverändert. */}
+              <Feld titel="Weitere Qualifikationen">
+                <VokabListe
+                  werte={qualifikationen}
+                  aendern={(w) =>
+                    set({
+                      zusatzqualifikationen: zusatzqualifikationenAus(w, berufe),
+                    })
+                  }
+                  tabelle={[]}
+                  freitextVorschlaege={vorschlaege}
+                  hinzufuegenText="Qualifikation"
+                />
+              </Feld>
+              <Feld titel="Berufe">
+                <VokabListe
+                  werte={berufe.map((b) => ({ freitext: berufText(b) }))}
+                  aendern={(w) =>
+                    set({
+                      zusatzqualifikationen: zusatzqualifikationenAus(
+                        qualifikationen,
+                        w,
+                      ),
+                    })
+                  }
+                  tabelle={[]}
+                  freitextVorschlaege={berufVorschlaege}
+                  hinzufuegenText="Beruf"
+                />
+              </Feld>
+              {/* Die Überschrift trägt erst, wenn etwas darunter steht: bei zwölf
+                  Personen ohne hinterlegte Nummer sind es zwölf fette Zeilen, die
+                  nichts melden. Ohne Einträge sagt der Knopf selbst, worum es geht. */}
+              {p.kontakte.length > 0 && <h3>Erreichbarkeiten</h3>}
+              <KontakteEditor
+                kontakte={p.kontakte}
+                aendern={(k) => set({ kontakte: k })}
+              />
+            </div>
+          </div>
+          {/* Ordnen und Entfernen stehen am Ende der Details: Im Kopf saß der
+              rote Löschknopf in jeder Karte neben den Namensfeldern und war
+              das Lauteste der ganzen Liste. */}
+          <div className="zeile person-aktionen">
+            {anzahl > 1 && <span className="person-aktionen-titel">Reihenfolge</span>}
+            <SortierKnoepfe
+              index={index}
+              anzahl={anzahl}
+              gruppe="karte"
+              verschieben={verschieben}
+            />
+            <button
+              type="button"
+              className="entfernen"
+              aria-label={`${bezeichnung} entfernen`}
+              onClick={async (e) => {
+                // Die Stelle des Fingers — nach der Rückfrage zählt sonst nur der
+                // Tipp auf „Person entfernen" im Dialog (R3-D3).
+                const ort =
+                  e.detail > 0 ? { x: e.clientX, y: e.clientY } : undefined;
+                /* Rückfrage nur, wenn etwas verloren geht: eine eben danebengetippte
+                   leere Karte verschwindet sofort, eine ausgefüllte erst nach
+                   Bestätigung. Ohne diese Rückfrage war das Löschen die einzige
+                   zerstörende Aktion der App, die still ausführte — „Neuer Bogen"
+                   und „Entwurf verwerfen" fragen beide, und ein Dutzend Felder einer
+                   Person wiegt nicht weniger. Der Name steht in der Frage, weil die
+                   Liste zwölf gleich aussehende Karten führen kann. */
+                if (
+                  !personLeer(p) &&
+                  !(await frageJaNein({
+                    titel: `${bezeichnung} entfernen?`,
+                    text: `Die Angaben dieser Person werden entfernt — Name, Funktionen, Qualifikationen und Erreichbarkeiten. „Rückgängig“ in der Leiste unten holt sie zurück.${props.ansprechSatz ? ` ${props.ansprechSatz}` : ""}`,
+                    ok: "Person entfernen",
+                    gefahr: true,
+                  }))
+                ) {
+                  return;
+                }
+                mitAbgang(karte.current, () => entfernen(ort));
+              }}
+            >
+              Person entfernen
+            </button>
+          </div>
         </div>
-        <div className="person-faehigkeiten">
-          <Feld titel="Funktionen / Zusatzfunktionen">
-            <VokabListe
-              werte={p.funktionen}
-              aendern={(w) => set({ funktionen: w })}
-              tabelle={funktionen}
-              hinzufuegenText="Funktion"
-              suchhinweis={kraftfahrerHinweis}
-              haeufige={haeufigeFunktionen}
-            />
-          </Feld>
-          {/* Zusatzqualifikationen kennen kein Code-Vokabular: Lehrgang oder
-              externe Berechtigung wandern als Freitext in den Bogen (THW: die
-              Qualifikationen aus THWin); die DLRG-Ausbildungskennzahlen dienen
-              als Tipphilfe. Berufe stehen darunter in einem eigenen Feld und
-              landen mit dem Präfix „Beruf: " im selben Bogenfeld (beruf.ts) —
-              so bleibt das Transportformat unverändert. */}
-          <Feld titel="Weitere Qualifikationen">
-            <VokabListe
-              werte={qualifikationen}
-              aendern={(w) =>
-                set({
-                  zusatzqualifikationen: zusatzqualifikationenAus(w, berufe),
-                })
-              }
-              tabelle={[]}
-              freitextVorschlaege={vorschlaege}
-              hinzufuegenText="Qualifikation"
-            />
-          </Feld>
-          <Feld titel="Berufe">
-            <VokabListe
-              werte={berufe.map((b) => ({ freitext: berufText(b) }))}
-              aendern={(w) =>
-                set({
-                  zusatzqualifikationen: zusatzqualifikationenAus(
-                    qualifikationen,
-                    w,
-                  ),
-                })
-              }
-              tabelle={[]}
-              freitextVorschlaege={berufVorschlaege}
-              hinzufuegenText="Beruf"
-            />
-          </Feld>
-          {/* Die Überschrift trägt erst, wenn etwas darunter steht: bei zwölf
-              Personen ohne hinterlegte Nummer sind es zwölf fette Zeilen, die
-              nichts melden. Ohne Einträge sagt der Knopf selbst, worum es geht. */}
-          {p.kontakte.length > 0 && <h3>Erreichbarkeiten</h3>}
-          <KontakteEditor
-            kontakte={p.kontakte}
-            aendern={(k) => set({ kontakte: k })}
-          />
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1294,6 +1381,7 @@ function wegLesen(
 export function SchrittPersonal({
   bogen,
   aendern: aendernRoh,
+  zielFeld,
 }: SchrittProps) {
   /**
    * Rückweg nach einer Handlung, die Erfasstes wegnimmt: Person entfernen,
@@ -1472,6 +1560,8 @@ export function SchrittPersonal({
     setFokusNeue(true);
     setFrischeKarte(neu);
     setVorgabeKarte(neu);
+    // Die neue Karte beginnt offen: Geschlecht und Ernährung sind dort nur vorbelegt und warten auf die Wahl.
+    karteOeffnen(neu);
     if (!schnell) setZurNeuen(bogen.personal.length);
     aendern({ personal: [...bogen.personal, neu] });
   }
@@ -1539,6 +1629,22 @@ export function SchrittPersonal({
   // Objektidentität statt Index — siehe fahrzeuge.tsx: ein Index rutscht beim
   // Löschen einer anderen Karte auf eine bestehende.
   const [frischeKarte, setFrischeKarte] = useState<Person | null>(null);
+  // Aufgeklappte Karten, ebenfalls über die Objektidentität: Beim Umsortieren wandert die offene Karte
+  // mit ihrer Person, und eine ersetzte Liste (Namen einfügen, Sollplätze) beginnt eingeklappt. Offen
+  // beginnt nur, was man gleich braucht: die einzige Person eines Bogens und die Karte, in die ein
+  // Prüfpunkt aus der Übersicht zeigt („feld-geschlecht-0").
+  const [offeneKarten, setOffeneKarten] = useState<ReadonlySet<Person>>(() => {
+    const ziel = /^feld-[a-z]+-(\d+)$/.exec(zielFeld ?? "")?.[1];
+    const person =
+      bogen.personal.length === 1
+        ? bogen.personal[0]
+        : ziel != null
+          ? bogen.personal[Number(ziel)]
+          : undefined;
+    return new Set(person ? [person] : []);
+  });
+  const karteOeffnen = (p: Person) =>
+    setOffeneKarten((o) => new Set(o).add(p));
   // Die zuletzt von „+ Person hinzufügen" angelegte Karte: Geschlecht und Ernährung sind dort Vorgaben (R4-H4).
   const [vorgabeKarte, setVorgabeKarte] = useState<Person | null>(null);
   // „+ Person hinzufügen" oben: nach dem Anlegen zur neuen Karte springen.
@@ -2156,6 +2262,7 @@ export function SchrittPersonal({
         <p className="hinweis ansprech-regel">
           Die erste Person ist die Ansprechperson (erreichbar für Rückfragen).
           „⇑“ setzt eine Person ganz nach oben — und damit an diese Stelle.
+          {!schnell && " Die Pfeile stehen in den Details jeder Person."}
         </p>
       )}
       {quittung}
@@ -2182,6 +2289,14 @@ export function SchrittPersonal({
                 vorschlaege={vorschlaege}
                 berufVorschlaege={berufVorschlaege}
                 haeufigeFunktionen={funktionsauswahl}
+                offen={offeneKarten.has(p)}
+                umschalten={() =>
+                  setOffeneKarten((o) => {
+                    const neu = new Set(o);
+                    if (!neu.delete(p)) neu.add(p);
+                    return neu;
+                  })
+                }
                 frisch={p === frischeKarte}
                 neueVorgabe={p === vorgabeKarte}
                 index={i}
@@ -2196,11 +2311,18 @@ export function SchrittPersonal({
                 ovVerzeichnis={ovVerzeichnis}
                 nichtGezaehlt={nurStaerke}
                 verschieben={personVerschieben}
-                aendern={(np) =>
+                aendern={(np) => {
+                  // Jede Eingabe ersetzt das Personenobjekt — die Karte bleibt dabei, wie sie ist.
+                  setOffeneKarten((o) => {
+                    if (!o.has(p)) return o;
+                    const neu = new Set(o);
+                    neu.delete(p);
+                    return neu.add(np);
+                  });
                   aendern({
                     personal: bogen.personal.map((x, j) => (j === i ? np : x)),
-                  })
-                }
+                  });
+                }}
                 entfernen={(ort) => {
                   const rest = bogen.personal.filter((_, j) => j !== i);
                   if (personLeer(p)) aendern({ personal: rest });

@@ -2897,7 +2897,7 @@ function AppInhalt() {
       <div className={`schritt-inhalt ${richtung}`} key={schritt}>
       {schritt === 0 && <SchrittEinheit bogen={bogen} aendern={aendern} geheZu={setSchritt} />}
       {schritt === 1 && <SchrittEinsatz bogen={bogen} aendern={aendern} />}
-      {schritt === 2 && <SchrittPersonal bogen={bogen} aendern={aendern} geheZu={setSchritt} />}
+      {schritt === 2 && <SchrittPersonal bogen={bogen} aendern={aendern} geheZu={setSchritt} zielFeld={zielFeld.current} />}
       {schritt === 3 && <SchrittFahrzeuge bogen={bogen} aendern={aendern} />}
       {schritt === 4 && <SchrittSofortbedarf bogen={bogen} aendern={aendern} />}
       {schritt === UEBERSICHT && (
