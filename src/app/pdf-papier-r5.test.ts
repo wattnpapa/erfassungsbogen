@@ -15,7 +15,7 @@ import { join } from "node:path";
 import type { Erfassungsbogen } from "@bos/eeb-format/model";
 import type { QrSatz } from "./hilfen";
 import { BLANKO_ZEILEN, leererBogen } from "./blanko";
-import { einzelPdfDokument, pdfDokument } from "./pdf-dokument";
+import { pdfDokument } from "./pdf-dokument";
 import { pdfBytes, seitenZahl } from "../../scripts/pdf-in-node";
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -54,7 +54,7 @@ async function seitenTexte(dd: TDocumentDefinitions): Promise<string[]> {
 
 describe("Einzel-PDF: Kopfzeile der Folgeseiten (R5-A3)", () => {
   it.skipIf(!hatPdftotext)("Seite 1 trägt keine Zeile für Vermerke des Meldekopfs, jede Folgeseite die Einheit", async () => {
-    const dd = await einzelPdfDokument(beispiel("grossbogen-verstaerkter-bergungszug.json"), qr(1), pdfBytes);
+    const dd = pdfDokument(beispiel("grossbogen-verstaerkter-bergungszug.json"), qr(1));
     const seiten = await seitenTexte(dd);
     expect(seiten.length).toBeGreaterThan(2);
     expect(seiten[0]).not.toMatch(/Meldekopf:|eingegangen _+|übertragen +von/);

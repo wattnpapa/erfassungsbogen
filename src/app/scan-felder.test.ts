@@ -131,4 +131,108 @@ describe("kopfZuordnen", () => {
   it("hält „Einheit / Standort“ nicht für den Einheitstyp", () => {
     expect(kopfZuordnen([k(29, 271, 178, 79, "Einheit / Standort"), k(212, 271, 561, 79, "FF Musterdorf")])).toEqual([]);
   });
+
+  // Word-Vorlage des THW („Fb Fü …"), Lage wie auf einem Scan mit 2000 px Breite.
+  const dunkel = (c: KopfZelle): KopfZelle => ({ ...c, zelle: { ...c.zelle, dunkel: true } });
+  const thw: KopfZelle[] = [
+    k(20, 20, 260, 100, "Fb Fü 14"),
+    dunkel(k(290, 20, 1250, 100, "E Erfassungsbogen FGr Infrastruktur, Typ A a")),
+    k(1550, 20, 420, 100, "Technisches\nHilfswerk"),
+    k(20, 130, 380, 80, "Stärke"),
+    k(410, 130, 730, 80, "0/1/4/5"),
+    k(1150, 130, 380, 80, "Gruppenführer"),
+    k(1540, 130, 430, 80, "Jan Meyer"),
+    k(20, 220, 380, 80, "Ortsverband"),
+    k(410, 220, 560, 80, "Papenburg"),
+    k(980, 220, 220, 80, "Telefon\nFax"),
+    k(1210, 220, 760, 80, "05555-12345\n05555-123499"),
+    k(20, 310, 380, 80, "Regionalstelle"),
+    k(410, 310, 560, 80, "Lingen"),
+    k(980, 310, 220, 80, "Telefon\nFax"),
+    k(1210, 310, 760, 80),
+    k(20, 400, 600, 80, "Vorgesehener Einsatzzeitraum"),
+    k(630, 400, 1340, 80, "19.09.2026-26.09.2026"),
+    k(20, 490, 600, 80, "Vorgesehener Einsatzort / Auftrag:"),
+    k(630, 490, 1340, 80, "Übung Hochwasser, Deichsicherung"),
+    // Fahrzeug 1: Typ und Kennzeichen, darunter FuRN und Mobil, rechts Ausstattung
+    k(20, 600, 470, 300, "LKW-K THW\nNutzlast: 6,5to"),
+    k(500, 600, 620, 70, "LKW-K THW - 65909"),
+    k(500, 680, 620, 70, "FuRN: 22/51"),
+    k(500, 760, 620, 140, "Mobil: 0171 5550123"),
+    k(1130, 600, 840, 300, "Ausstattung nach STAN:\nJa [] Nein X\nÄnderungen bzw.\nSondergerät:\nLadekran"),
+    // Fahrzeug 2: nur vorgedruckt, kein Kennzeichen — zählt nicht
+    k(20, 910, 470, 200, "DLE THW"),
+    k(500, 910, 620, 200, "Anh DLE THW"),
+    k(1130, 910, 840, 200),
+    // Fahrzeug 3: Trennlinien fehlen, alles in einer Zelle
+    k(20, 1120, 470, 200, "MTW THW"),
+    k(500, 1120, 620, 200, "MTW THW 65 915\nFuRN: Heros Papenburg 22/52\nMobil:"),
+    k(1130, 1120, 840, 200),
+  ];
+
+  it("liest die Word-Vorlage des THW: Typ, Stärke, Führungskraft, Ebenen", () => {
+    const f = kopfZuordnen(thw);
+    expect(wert(f, "einheitstyp")).toBe("FGr Infrastruktur, Typ A");
+    expect(wert(f, "staerke")).toBe("0/1/4/5");
+    expect(f.find((x) => x.art === "ansprechperson")).toMatchObject({ vorschlag: "Jan Meyer", funktion: "Gruppenführer" });
+    expect(f.find((x) => x.art === "ebeneName" && x.index === 0)).toMatchObject({ vorschlag: "Papenburg", ebene: "Ortsverband" });
+    // Nur die Telefonnummer, nicht die Faxnummer darunter.
+    expect(wert(f, "ebeneKontakt", 0)).toBe("05555-12345");
+    expect(wert(f, "ebeneName", 1)).toBe("Lingen");
+    expect(wert(f, "ebeneKontakt", 1)).toBeUndefined();
+    expect(wert(f, "zeitraum")).toBe("19.09.2026-26.09.2026");
+    expect(wert(f, "ortAuftrag")).toBe("Übung Hochwasser, Deichsicherung");
+  });
+
+  it("liest die Fahrzeugblöcke der THW-Vorlage und lässt nur Vorgedrucktes aus", () => {
+    const f = kopfZuordnen(thw);
+    expect(wert(f, "fahrzeugTyp", 0)).toBe("LKW-K");
+    expect(wert(f, "kennzeichen", 0)).toBe("THW-65909");
+    expect(wert(f, "funkrufname", 0)).toBe("22/51");
+    expect(wert(f, "mobil", 0)).toBe("0171 5550123");
+    expect(wert(f, "aenderungen", 0)).toBe("Ladekran");
+    // „Anh DLE THW" ohne Nummer ist kein Fahrzeug; das nächste rückt nach.
+    expect(wert(f, "fahrzeugTyp", 1)).toBe("MTW");
+    expect(wert(f, "kennzeichen", 1)).toBe("THW-65915");
+    expect(wert(f, "funkrufname", 1)).toBe("Heros Papenburg 22/52");
+    expect(wert(f, "mobil", 1)).toBeUndefined();
+    expect(f.filter((x) => x.art === "fahrzeugTyp")).toHaveLength(2);
+  });
+
+  it("bietet in der Vorlage ohne vorgedruckten Typ das Feld links als Fahrzeugtyp an", () => {
+    const f = kopfZuordnen([
+      k(20, 220, 380, 80, "Ortsverband"),
+      k(20, 600, 470, 200, "MTW mit Anhänger"),
+      k(500, 600, 620, 60, "THW"),
+      k(500, 670, 620, 60, "FuRN:"),
+      k(500, 740, 620, 60, "Mobil:"),
+      // darunter ein unbenutzter Block
+      k(20, 810, 470, 200),
+      k(500, 810, 620, 60, "THW"),
+      k(500, 880, 620, 60, "FuRN:"),
+    ]);
+    expect(wert(f, "fahrzeugTyp", 0)).toBe("MTW mit Anhänger");
+    // Das Kennzeichen steht von Hand hinter „THW": Feld zum Abtippen, ohne Vorschlag.
+    expect(wert(f, "kennzeichen", 0)).toBe("");
+    expect(f.filter((x) => x.art === "kennzeichen")).toHaveLength(1);
+  });
+
+  it("trennt Stärke, Funktion und Name, wenn Zellen zusammenlaufen", () => {
+    const f = kopfZuordnen([
+      k(20, 220, 380, 80, "Ortsverband"),
+      k(410, 220, 560, 80, "Leer"),
+      k(20, 130, 380, 80, "Stärke"),
+      k(410, 130, 1120, 80, "1/0/0/1 Leiter MHP"),
+      k(1540, 130, 430, 80, "A. Beispiel"),
+    ]);
+    expect(wert(f, "staerke")).toBe("1/0/0/1");
+    expect(f.find((x) => x.art === "ansprechperson")).toMatchObject({ vorschlag: "A. Beispiel", funktion: "Leiter MHP" });
+    const g = kopfZuordnen([
+      k(20, 220, 380, 80, "Ortsverband"),
+      k(20, 130, 380, 80, "Stärke"),
+      k(410, 130, 730, 80, "3/2/1/6"),
+      k(1150, 130, 820, 80, "Führer FGr Anna Schulte"),
+    ]);
+    expect(g.find((x) => x.art === "ansprechperson")).toMatchObject({ vorschlag: "Anna Schulte", funktion: "Führer FGr" });
+  });
 });

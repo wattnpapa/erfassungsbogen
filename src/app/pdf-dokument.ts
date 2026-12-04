@@ -1324,17 +1324,8 @@ const ROLLE_KURZ: Record<number, string> = {
   [StaerkeRolle.MANNSCHAFT]: "M",
 };
 
-/**
- * Platz für Stiftnachträge im Einzel-PDF (R3-A6) — nur, wenn er keine Seite
- * kostet; siehe {@link einzelPdfDokument}.
- */
-export interface NachtragsPlatz {
-  /** Freie Zeilen unter dem Personal. */
-  freiePersonalZeilen?: number;
-  /** Messpunkt hinter dem letzten Inhalt (nur für den Probesatz). */
-  messpunkt?: boolean;
-  /** Kennung des Messpunkts — in der Sammel-PDF je Bogen eine eigene (R4-A7). */
-  messKennung?: string;
+/** Satzvarianten des Bogens. */
+export interface SatzOptionen {
   /**
    * Enger gesetzt: weniger Innenabstand und Zwischenraum, damit der Bogen samt
    * Kasten „Stand am Meldekopf“ auf seine Seiten passt, statt mit der letzten
@@ -1342,12 +1333,6 @@ export interface NachtragsPlatz {
    */
   verdichtet?: boolean;
 }
-
-/** Freie Personalzeilen, wenn Platz ist (R3-A6). */
-const PERSONAL_NACHTRAG_ZEILEN = 2;
-/** Höhe einer leeren Personalzeile in pt: Zeilenhöhe der Vorlage (19,85), aufgerundet. */
-const LEERZEILE_HOEHE = 20;
-const MESS_BOGEN_ENDE = "bogen-ende";
 
 /** Fahrzeug ohne Angaben — Platzhalter für die Fahrzeugblöcke des Blanko-Vordrucks. */
 const BLANKO_FAHRZEUG: Fahrzeug = { typ: { freitext: "" } };
@@ -1368,19 +1353,9 @@ export function pdfDokument(
   blanko?: BlankoZeilen,
   /** Nur Sammel-PDF: Stand der Einheit am Meldekopf neben dem QR-Code (R2-A1). */
   vermerk?: MeldekopfVermerk,
-  /** Nur Einzel-PDF: Platz für Stiftnachträge (R3-A6). */
-  zusatz?: NachtragsPlatz,
+  zusatz?: SatzOptionen,
 ): TDocumentDefinitions {
   b = ohneVorbelegung(b);
-  // Platz für Stiftnachträge nur, wo etwas nachzutragen wäre: Eine Einzelperson bekommt keine freien
-  // Personalzeilen — der Bogen meldet genau eine Person. Einen leeren Fahrzeugblock druckt das Einzel-PDF
-  // nicht: In den Übungsbögen las er sich wie ein gemeldetes Fahrzeug ohne Angaben.
-  if (zusatz) {
-    zusatz = {
-      ...zusatz,
-      freiePersonalZeilen: b.einheit.einzelperson ? 0 : zusatz.freiePersonalZeilen,
-    };
-  }
   const org = b.einheit.organisation;
   const farbe = orgFarbePapier(org);
   const typName =
@@ -1691,15 +1666,6 @@ export function pdfDokument(
         : wert(namePapier(p.nachname, p.vorname)),
     ]);
   }
-  // Freie Zeilen für Nachrückende: Wer auf dem Ausdruck nachträgt und „von
-  // Hand geändert" ankreuzt, schrieb sonst an den Rand (R3-A6). Nur bei
-  // vollständig erfasstem Personal — „nur Stärke" hat keine Namensliste.
-  // Wie viele, entscheidet einzelPdfDokument nach einer Messung.
-  if (!blanko && b.personalErfassung !== PersonalErfassung.NUR_STAERKE) {
-    for (let i = 0; i < (zusatz?.freiePersonalZeilen ?? 0); i++)
-      personalZeilen.push([leerZelle(), leerZelle(), leerZelle()]);
-  }
-
   const qualiZeilen: TableCell[][] = [
     [wert("Name, Vorname"), wert("Qualifikation")],
   ];
@@ -1721,8 +1687,9 @@ export function pdfDokument(
       ]);
     }
   }
-  if (qualiZeilen.length === 1)
-    qualiZeilen.push([{ text: " " }, { text: " " }]);
+  // Ausgefüllter Bogen ohne Zusatzqualifikation: Der ganze Block entfällt, statt mit
+  // Überschrift und Leerzeile Platz zu belegen, den der QR-Code auf Seite 1 braucht.
+  const qualiBlock = qualiZeilen.length > 1;
 
   const sofort: Content[] = [];
   if (b.sofortbedarf) {
@@ -1959,12 +1926,14 @@ export function pdfDokument(
             } as Content,
           ]
         : []),
-      {
-        text: "weitere interne / externe Qualifikationen obiger Helfer/-innen:",
-        fontSize: schrift,
-        margin: [0, 0, 0, 4],
-      },
-      {
+      ...(qualiBlock
+        ? [
+            {
+              text: "weitere interne / externe Qualifikationen obiger Helfer/-innen:",
+              fontSize: schrift,
+              margin: [0, 0, 0, 4],
+            } as Content,
+            {
         layout: tabLayout,
         fontSize: schrift,
         // Spalten der Vorlage: 171,25 pt Name (w:tblGrid 3425 Twips), Rest Qualifikation.
@@ -1978,7 +1947,9 @@ export function pdfDokument(
           headerRows: 1,
           keepWithHeaderRows: 1,
         },
-      },
+            } as Content,
+          ]
+        : []),
       // Vordruck: Platz für drei Zeilen Handschrift statt einer Zeile (R5-A7).
       ...(blanko
         ? [
@@ -2006,15 +1977,6 @@ export function pdfDokument(
               } as Content,
             ]
           : []),
-      ...(zusatz?.messpunkt
-        ? [
-            {
-              text: " ",
-              fontSize: 1,
-              id: `${MESS_BOGEN_ENDE}-formular${zusatz.messKennung ?? ""}`,
-            } as Content,
-          ]
-        : []),
 
       // ---- QR-Block ----
       // Kein fester Seitenumbruch mehr; als unbreakable-Gruppe zusammengehalten,
@@ -2036,79 +1998,9 @@ export function pdfDokument(
             ),
           ]
         : []),
-      ...(zusatz?.messpunkt
-        ? [
-            {
-              text: " ",
-              fontSize: 1,
-              id: `${MESS_BOGEN_ENDE}-qr${zusatz.messKennung ?? ""}`,
-            } as Content,
-          ]
-        : []),
     ],
   });
 }
-
-/**
- * Einzel-PDF mit Platz für Stiftnachträge — aber nur, wo er keine Seite
- * kostet (Audit Runde 3, R3-A6). Zwei freie Personalzeilen hätten 15 von 133
- * Übungsbögen um eine Seite verlängert, darunter den einseitigen Bogen des
- * Zugtrupps Albstadt. Deshalb ein Probesatz: Er liest über pdfmakes
- * `pageBreakBefore` ab, wie viel Platz hinter dem Formular (mehrteiliger Code
- * auf eigenen Seiten) bzw. hinter dem Code auf derselben Seite bleibt. Passen
- * zwei Zeilen hinein, kommen sie dazu; passt danach noch ein Fahrzeugblock,
- * auch der.
- *
- * `setzen` führt den Satz aus (Browser: pdfmake-Puffer, Tests: Node).
- */
-export async function einzelPdfDokument(
-  b: Erfassungsbogen,
-  qr: QrSatz | null,
-  setzen: (dd: TDocumentDefinitions) => Promise<unknown>,
-): Promise<TDocumentDefinitions> {
-  return pdfDokument(b, qr, undefined, undefined, await einzelNachtragsPlatz(b, qr, setzen));
-}
-
-/**
- * Die Messung hinter {@link einzelPdfDokument}: wie viel Platz für Stiftnachträge
- * der Bogen bekommt, ohne eine Seite zu kosten. `undefined` = keiner (Stärke ohne
- * Namen, oder der Probesatz hat nichts gemeldet). Getrennt, damit die Sammel-PDF
- * den Bogen danach beliebig oft frisch setzen kann — pdfmake verändert die
- * Knoten einer Dokumentdefinition beim Setzen.
- */
-export async function einzelNachtragsPlatz(
-  b: Erfassungsbogen,
-  qr: QrSatz | null,
-  setzen: (dd: TDocumentDefinitions) => Promise<unknown>,
-): Promise<NachtragsPlatz | undefined> {
-  if (b.personalErfassung === PersonalErfassung.NUR_STAERKE) return undefined;
-  const pos = new Map<string, MessPosition>();
-  const probe = pdfDokument(b, qr, undefined, undefined, { messpunkt: true });
-  probe.pageBreakBefore = (knoten) => {
-    const k = knoten as { id?: string; startPosition?: MessPosition };
-    if (k.id && k.startPosition) pos.set(k.id, k.startPosition);
-    return false;
-  };
-  await setzen(probe);
-  const formular = pos.get(`${MESS_BOGEN_ENDE}-formular`);
-  const ende = pos.get(`${MESS_BOGEN_ENDE}-qr`);
-  if (!formular || !ende) return undefined;
-  const rest = (p: MessPosition) => p.pageInnerHeight * (1 - p.verticalRatio);
-  // Einzelcode auf derselben Seite wie das Formularende: der Platz unter dem
-  // Code zählt. Sonst (Code auf eigener Seite, mehrteiliger Code) der Platz
-  // unter dem Formular — was dort nicht hineinpasst, schöbe den Code weiter.
-  const einzelcodeDahinter =
-    qr != null &&
-    qr.teile.length === 1 &&
-    formular.pageNumber === ende.pageNumber;
-  const frei = (einzelcodeDahinter ? rest(ende) : rest(formular)) - 4;
-  const zeilen =
-    frei >= PERSONAL_NACHTRAG_ZEILEN * LEERZEILE_HOEHE
-      ? PERSONAL_NACHTRAG_ZEILEN
-      : 0;
-  return { freiePersonalZeilen: zeilen };
-}
-
 
 /** Ein Bogen der Übungs-Sammel-PDF: der Bogen und sein QR-Satz (null = ohne Code). */
 export interface SammelEinzelBogen {
@@ -2128,14 +2020,14 @@ export function bogenAufSeite(start: readonly number[], seite: number): number {
 /**
  * Mehrere Einzel-PDFs in einer Datei (Übungsbögen: markierte Bögen als eine
  * Sammel-PDF). Jeder Bogen beginnt auf einer neuen Seite und sieht aus wie sein
- * Einzel-PDF: dieselbe Kopfzeile mit der Einheit auf den Folgeblättern, derselbe Platz für
- * Stiftnachträge, sein eigener QR-Code und sein eigener Stand in der Fußzeile.
+ * Einzel-PDF: dieselbe Kopfzeile mit der Einheit auf den Folgeblättern,
+ * sein eigener QR-Code und sein eigener Stand in der Fußzeile.
  * Nur die Seitenzahl rechts unten zählt durch die ganze Datei, damit ein
  * gedruckter Stapel sortiert bleibt.
  *
  * Die Kopfzeile muss wissen, zu welchem Bogen eine Seite gehört. pdfmake setzt
  * Kopf- und Fußzeile, bevor es die Lage der Knoten meldet — deshalb ein
- * Probesatz wie bei {@link einzelPdfDokument}: Er liest über `pageBreakBefore`
+ * Probesatz: Er liest über `pageBreakBefore`
  * ab, auf welcher Seite jeder Bogen beginnt. `setzen` führt den Satz aus
  * (Browser: pdfmake-Puffer, Tests: Node). `fortschritt` meldet jeden
  * vorbereiteten Bogen (n von von); `abgebrochen` wird davor gefragt.
@@ -2148,20 +2040,15 @@ export async function boegenSammelDokument(
   abgebrochen: () => boolean = () => false,
 ): Promise<TDocumentDefinitions | null> {
   if (boegen.length === 0) throw new Error("Kein Bogen für die Sammel-PDF.");
-  const platz: (NachtragsPlatz | undefined)[] = [];
-  for (const [i, { bogen, qr }] of boegen.entries()) {
-    if (abgebrochen()) return null;
-    platz.push(await einzelNachtragsPlatz(bogen, qr, setzen));
-    fortschritt(i + 1, boegen.length);
-  }
+  fortschritt(boegen.length, boegen.length);
   if (abgebrochen()) return null;
-  // Frisch gesetzt für Probe und Datei (siehe einzelNachtragsPlatz). Der Seitenumbruch
-  // sitzt am ersten Knoten des Bogens, der unsichtbare Messpunkt (wie MESS_BOGEN_ENDE)
+  // Frisch gesetzt für Probe und Datei (pdfmake verändert die Knoten beim Setzen). Der Seitenumbruch
+  // sitzt am ersten Knoten des Bogens, der unsichtbare Messpunkt
   // dahinter: pdfmake fragt `pageBreakBefore` nur für Knoten mit Textzeilen und nie
   // für einen, der selbst schon „pageBreak: before" trägt.
   const inhalt = (): Content[] =>
     boegen.flatMap(({ bogen, qr }, i) => {
-      const dd = pdfDokument(bogen, qr, undefined, undefined, platz[i]);
+      const dd = pdfDokument(bogen, qr);
       const knoten = Array.isArray(dd.content) ? (dd.content as Content[]) : [dd.content as Content];
       const marker = { text: " ", fontSize: 1, id: `${SAMMEL_START}-${i}` } as Content;
       if (i === 0) return [marker, ...knoten];

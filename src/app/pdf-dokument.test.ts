@@ -516,31 +516,18 @@ describe("einsatzLageblattDokument()", () => {
     // Johannes Rudolph ist Führer, Anna Weber Mannschaft.
     expect(t).toMatch(/\nF\nmiddle\ncenter\nRudolph, Johannes\n/);
     expect(t).toMatch(/\nM\nmiddle\ncenter\nWeber, Anna\n/);
-    // Ohne Messung keine freien Zeilen — die gibt es nur über einzelPdfDokument.
+    // Keine freien Zeilen unter dem Personal: gedruckt wird, was gemeldet ist.
     expect(JSON.stringify(dd.content)).not.toContain('"text":" ","margin":[0,2,0,2]');
-    const frei = pdfDokument(basisBogen(), QR, undefined, undefined, { freiePersonalZeilen: 2 });
-    expect(JSON.stringify(frei.content).match(/"text":" ","margin":\[0,2,0,2\]/g)).toHaveLength(6);
-    // Kein leerer Fahrzeugblock: Er las sich wie ein gemeldetes Fahrzeug ohne Angaben.
-    expect(texte(frei.content)).not.toContain("Kennzeichen:");
   });
 
-  it("druckt für eine Einzelperson keine freien Personalzeilen", () => {
-    const platz = { freiePersonalZeilen: 2 };
-    const ohne = pdfDokument({ ...basisBogen(), fahrzeuge: [] }, QR, undefined, undefined, platz);
-    expect(texte(ohne.content)).not.toContain("Kennzeichen:");
-    // Die Einheit behält ihre freien Personalzeilen …
-    expect(JSON.stringify(ohne.content)).toContain('"text":" ","margin":[0,2,0,2]');
-    // … die Einzelperson nicht: Der Bogen meldet genau eine Person.
+  it("druckt die Tabelle der weiteren Qualifikationen nur, wenn jemand eine hat", () => {
+    const ueberschrift = "weitere interne / externe Qualifikationen obiger Helfer/-innen:";
+    expect(texte(pdfDokument(basisBogen(), QR).content)).toContain(ueberschrift);
     const b = basisBogen();
-    const einzel = pdfDokument(
-      { ...b, einheit: { ...b.einheit, einzelperson: true }, personal: b.personal.slice(0, 1), fahrzeuge: [] },
-      QR,
-      undefined,
-      undefined,
-      platz,
-    );
-    expect(texte(einzel.content)).not.toContain("Kennzeichen:");
-    expect(JSON.stringify(einzel.content)).not.toContain('"text":" ","margin":[0,2,0,2]');
+    const ohne = { ...b, personal: b.personal.map((p) => ({ ...p, zusatzqualifikationen: [] })) };
+    const t = texte(pdfDokument(ohne, QR).content);
+    expect(t).not.toContain(ueberschrift);
+    expect(t).not.toContain("Qualifikation");
   });
 });
 
