@@ -1151,11 +1151,13 @@ function BildschirmschutzSchalter() {
           bildschirmschutzSetzen(e.target.checked);
         }}
       />{" "}
-      {art === "sperre" ? "Bildschirmfotos sperren" : "Bei Bildschirmaufnahme verdecken"}
-      <span className="hinweis">
-        {art === "sperre"
-          ? " — Bildschirmfotos und Aufnahmen der App bleiben schwarz. Für Fehlermeldungen mit Bild oder Schulungsunterlagen kurz abschalten."
-          : " — iOS kann Bildschirmfotos nicht sperren: Bei Aufnahme, Spiegelung und im App-Umschalter ist der Inhalt verdeckt, nach einem Bildschirmfoto erscheint ein Hinweis."}
+      <span className="schalter-text">
+        {art === "sperre" ? "Bildschirmfotos sperren" : "Bei Bildschirmaufnahme verdecken"}
+        <span className="hinweis">
+          {art === "sperre"
+            ? " Bildschirmfotos und Aufnahmen der App bleiben schwarz. Für Fehlermeldungen mit Bild oder Schulungsunterlagen kurz abschalten."
+            : " iOS kann Bildschirmfotos nicht sperren: Bei Aufnahme, Spiegelung und im App-Umschalter ist der Inhalt verdeckt, nach einem Bildschirmfoto erscheint ein Hinweis."}
+        </span>
       </span>
     </label>
   );
