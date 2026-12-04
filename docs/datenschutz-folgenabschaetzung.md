@@ -183,7 +183,7 @@ definieren.
   Einheit, die ihren Bogen mit der Word-Vorlage des THW erstellt hat, nicht
   abgetippt werden muss.
 - Übernahme eines auf Papier ausgefüllten Bogens (Vordruck von Hand oder
-  Ausdruck ohne lesbaren QR-Code) aus einem Foto oder Scan, damit der Meldekopf
+  Ausdruck ohne lesbaren QR-Code) aus einem Foto, Scan oder einer PDF, damit der Meldekopf
   ihn nicht vollständig abtippen muss.
 - Zusammenstellen der Mannschaft eines Bogens aus einem lokal eingelesenen
   Personalstamm (Helferliste der Dienststelle) oder aus einer gespeicherten
@@ -299,8 +299,9 @@ biometrische Daten, strafrechtliche Daten.
   nach dem Import nennt es. Die Word-Datei selbst bleibt, wo sie war, und wird
   von der App nicht gespeichert. Für den so entstandenen Bogen gelten Frist und
   Löschwege wie für jeden anderen.
-- Alternativ: Einlesen eines Papierbogens aus einem Foto oder Scan
-  („Papierbogen einlesen…"). Die App sucht das Blatt im Bild, richtet es gerade
+- Alternativ: Einlesen eines Papierbogens aus einem Foto, einem Scan oder
+  einer PDF vom Scanner („Papierbogen einlesen…"). Aus einer PDF rechnet die
+  App die gewählten Seiten auf dem Gerät zu Bildern. Sie sucht das Blatt im Bild, richtet es gerade
   und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld.
   Handschrift tippt der Nutzer ab; gedruckte Schrift liest eine Texterkennung,
   die als Teil der App auf dem Gerät läuft, und schlägt den Text vor. In den
@@ -308,7 +309,7 @@ biometrische Daten, strafrechtliche Daten.
   hat: Einheit und Ebenen, Zeitraum und Auftrag, Personal mit Funktion, Rolle,
   Name und Erreichbarkeit, Qualifikationen, Fahrzeuge, „Sonstiges". Stärke,
   Ansprechperson, Sofortbedarf und Ankreuzfelder werden nicht vom Papier
-  gelesen. Das Bild wird nicht übertragen und nicht gespeichert: Es liegt nur
+  gelesen. Bild und PDF werden nicht übertragen und nicht gespeichert: Es liegt nur
   im Arbeitsspeicher des Fensters und ist mit dessen Schließen verworfen; die
   Bilddatei bleibt, wo sie war (auf einem Mobilgerät also gegebenenfalls in der
   Fotogalerie, wenn das Foto mit der Kamera-App entstand). Für den so
@@ -776,7 +777,7 @@ Diese Einschätzung ersetzt keine rechtliche Prüfung.
 - `src/app/personalstamm.ts`, `src/app/personalstamm-import.ts` — Personalstamm
 - `src/app/meldekopf-app.ts`, `src/app/meldekopf-altbestand.ts`, `src/app/einsaetze-lesen.ts` — Verweis auf die Meldekopf-App, Altbestand an Sammlungen
 - `src/app/word-bogen.ts` — Import des THW-Word-Bogens
-- `src/app/scan-ui.tsx`, `src/app/scan-bild.ts`, `src/app/scan-bogen.ts`, `src/app/scan-texterkennung.ts` — Papierbogen aus Foto oder Scan, Texterkennung auf dem Gerät
+- `src/app/scan-ui.tsx`, `src/app/scan-bild.ts`, `src/app/scan-bogen.ts`, `src/app/scan-texterkennung.ts`, `src/app/scan-pdf.ts` — Papierbogen aus Foto, Scan oder PDF, Texterkennung auf dem Gerät
 - `src/app/statistik.ts` — Reichweitenmessung (GoatCounter), dokumentierte Rechtsgrundlage im Code-Kommentar
 - `src/app/csv.ts`, `src/app/bogen-csv.ts` — Export-Format CSV und dessen Absicherung
 - `src/app/sicherung.ts`, `src/app/vorlagen.ts` — Datensicherung, Löschen, Papierkorb

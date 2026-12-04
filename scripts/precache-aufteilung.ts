@@ -76,6 +76,10 @@ export function istZusatz(url: string): boolean {
   // Sprachmodell; zusammen rund 6 MB): selten gebraucht, aber dann meist ohne
   // Netz — also nicht im Kern, wohl aber im Vorrat.
   if (/^assets\/(?:tesseract-core-simd-lstm\.wasm-|worker\.min-|scan-sprache-)[^/]+\.js$/.test(url)) return true;
+  // PDF als Eingabe für „Papierbogen einlesen": pdf.js (rund 1,7 MB) und seine
+  // beiden Bild-Entpacker für Kopierer-Scans (JBIG2, JPEG 2000; zusammen knapp
+  // 0,5 MB). Wie die Texterkennung: selten, aber dann meist ohne Netz.
+  if (/^assets\/scan-pdfjs-[^/]+\.js$/.test(url) || /^pdf\/[^/]+\.js$/.test(url)) return true;
   return false;
 }
 

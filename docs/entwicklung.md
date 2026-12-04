@@ -112,8 +112,12 @@ grype sbom:sbom.cdx.json          # oder Upload in Dependency-Track
 Gelesen werden die fünf `package-lock.json` (Hauptrepo und die vier Submodule),
 nicht `node_modules`: ein Lockfile trägt den aufgelösten Baum samt Version,
 Tarball-URL und Integritäts-Hash, es muss also nichts installiert sein. Rund
-1120 Komponenten kommen dabei zusammen; `scope` trennt die gut 90 mit
-Laufzeit-Rolle von den rund 1030 reinen Bau- und Testwerkzeugen. Diese
+1140 Komponenten kommen dabei zusammen; `scope` trennt die gut 110 mit
+Laufzeit-Rolle von den rund 1030 reinen Bau- und Testwerkzeugen. Zur
+Laufzeit-Rolle zählt die Liste auch `@napi-rs/canvas` mit seinen
+Plattformpaketen: eine optionale Abhängigkeit von `pdfjs-dist` für Node, die
+weder im Browser-Bundle noch im Desktop-Paket landet (`build.files` in
+`package.json` schließt sie und das Quellpaket `pdfjs-dist` aus). Diese
 Unterscheidung entscheidet, wie eilig ein Scanner-Treffer ist: `required` sitzt
 auf Einsatzgeräten, `optional` nur auf dem Build-Rechner. Die Eigenschaft
 `erfassungsbogen:usedIn` sagt zusätzlich, aus welchem der fünf Pakete eine

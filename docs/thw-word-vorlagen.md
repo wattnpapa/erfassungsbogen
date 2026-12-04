@@ -1,6 +1,6 @@
 # THW-Word-Vorlagen (06-*_Erfassungsbogen.dotx): lassen sie sich auslesen?
 
-Stand: 2026-11-09. Grundlage: das Paket `EEB_2026.zip` (44 Vorlagen
+Stand: 2026-12-04. Grundlage: das Paket `EEB_2026.zip` (44 Vorlagen
 `06-*_Erfassungsbogen.dotx`) und ein Testbogen, den Word aus
 `06-K_A_Erfassungsbogen.dotx` ausgefüllt und unter macOS als PDF gedruckt hat
 (`eeb_k_test.pdf`). Die Dateien liegen nicht im Repository.
@@ -8,7 +8,8 @@ Stand: 2026-11-09. Grundlage: das Paket `EEB_2026.zip` (44 Vorlagen
 ## Kurzantwort
 
 Die ausgefüllte Word-Datei (`.docx`) lässt sich zuverlässig strukturiert
-lesen. Das daraus gedruckte PDF nicht.
+lesen. Das daraus gedruckte PDF nicht; es lässt sich aber wie ein Scan über
+„Papierbogen einlesen…“ Feld für Feld gegenlesen.
 
 ## Die Word-Datei
 
@@ -66,6 +67,13 @@ Nicht geprüft ist der PDF-Export von Word unter Windows („Speichern unter →
 PDF“). Dass er die Feldnamen als Formularfelder mitnimmt, ist nicht zu
 erwarten; vor einem Import über diesen Weg wäre das an einer echten Datei zu
 prüfen. Der zuverlässige Weg bleibt die `.docx`.
+
+Liegt nur das PDF vor, gedruckt oder vom Kopierer gescannt, nimmt es
+„Papierbogen einlesen…“ als Eingabe: Die App rechnet die Seiten zu Bildern,
+sucht die Felder über das Linienwerk und zeigt jedes als Bildausschnitt über
+einem Eingabefeld. Gedruckte Schrift liest die Texterkennung vor, übernommen
+wird nach dem Gegenlesen. Das ist kein strukturierter Import wie bei der
+`.docx`, sondern Abtippen mit Vorschlag.
 
 ## Vorschlag
 
