@@ -170,5 +170,21 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
   }
 }
 
+// ── Handyfoto hochkant, mit Wasserzeichen „ÜBUNG", in mehreren Auflösungen ──
+// Das Ergebnis darf nicht davon abhängen, wie groß das Foto ist.
+for (const breite of [1000, 1500, 2100, 3000]) {
+  const erg = lesen(`uebung-handy-${breite}.jpg`);
+  if (!erg) continue;
+  const p = art(erg.raster.tabellen, "personal");
+  // Die Kopfzeile zählt nicht mit: In kleinen Fotos verschmelzen dort Zellen.
+  const daten = p?.zeilen.slice(1) ?? [];
+  erwarte(daten.length === 9 && daten.every((z) => z.length === 3), "Personal: 9 Personen, 3 Spalten");
+  erwarte(daten.length > 0 && daten.every((z) => z.every((c) => !c.leer)), "Personal: jede Zelle als beschrieben erkannt, auch unter dem Wasserzeichen");
+  erwarte(art(erg.raster.tabellen, "qualifikation")?.zeilen.length === 2, "Qualifikationen: Kopfzeile + 1 Zeile");
+  // Gerade gerichtet: Die Zeilen der Personaltabelle liegen waagerecht (linke und rechte Zelle auf gleicher Höhe).
+  const schief = daten.length ? Math.max(...daten.map((z) => Math.abs(z[0]!.y - z[z.length - 1]!.y))) : Infinity;
+  erwarte(schief <= erg.bild.b * 0.004, `Personal: Zeilen waagerecht (größter Versatz ${schief} px)`);
+}
+
 console.log(fehler ? `\n${fehler} Erwartung(en) verfehlt` : "\nalles wie erwartet");
 process.exit(fehler ? 1 : 0);

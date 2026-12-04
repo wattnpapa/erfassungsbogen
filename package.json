@@ -34,6 +34,7 @@
     "blanko-pdf": "node --import tsx scripts/blanko-pdf.mts",
     "scan:testbilder": "node --import tsx scripts/scan-testbilder.mts",
     "scan:pruefen": "node --import tsx scripts/scan-pruefen.mts",
+    "scan:ansehen": "node --import tsx scripts/scan-ansehen.mts",
     "vokabular:berufe": "node --import tsx scripts/berufe-vokabular.mts",
     "vokabular:thw-funktionen": "node --import tsx scripts/thw-funktionen-vokabular.mts",
     "vokabular:excel-vba": "node --import tsx scripts/excel-vokabular-vba.mts",

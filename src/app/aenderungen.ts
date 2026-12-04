@@ -40,6 +40,7 @@ export const AENDERUNGEN: readonly Aenderung[] = [
     datum: "2026-12-04",
     punkte: [
       "Neu auf der Startseite: „Papierbogen einlesen…“. Aus einem Foto oder Scan eines ausgefüllten Bogens ohne lesbaren QR-Code sucht die App das Blatt, richtet es gerade und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld. Handschrift tippt man daneben ab, gedruckte Schrift liest die App vor und markiert, was sie unsicher gelesen hat. Übernommen wird erst nach dem Gegenlesen. Das Foto bleibt auf dem Gerät, die Funktion arbeitet ohne Internet.",
+      "„Papierbogen einlesen“ richtet jetzt auch hochkant aufgenommene Handyfotos gerade und erkennt die Personalzeilen vollständig, auch unter dem Wasserzeichen „ÜBUNG“. Vorher stand der Bogen bei großen Fotos schief, und Funktion und Name fehlten als Felder.",
     ],
   },
   {
