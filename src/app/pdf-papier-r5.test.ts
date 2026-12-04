@@ -81,15 +81,15 @@ describe("Einzel-PDF: Kopfzeile der Folgeseiten (R5-A3)", () => {
 });
 
 describe("Blanko: Beiblatt, Luft, Platz für „Sonstiges“ (R5-A6, R5-A7)", () => {
-  it("bleibt bei zwei Seiten, nennt Beiblatt und Blattzahl, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
+  it("bleibt bei zwei Seiten, nennt das Beiblatt, trägt Kopfzeile mit Einheit auf Seite 2", async () => {
     const dd = pdfDokument(leererBogen(), null, BLANKO_ZEILEN);
     const roh = JSON.stringify(dd.content);
-    expect(roh).toContain("Blatt ____ von ____");
+    expect(roh).not.toContain("Blatt ____ von ____");
     expect(roh).toContain("Beiblatt");
     expect(seitenZahl(await pdfBytes(dd))).toBe(2);
     const kopf2 = JSON.stringify((dd.header as (s: number) => unknown)(2));
     expect(kopf2).toContain("Einheit: ____");
-    expect(kopf2).not.toContain("Nr.");
+    expect(kopf2).not.toMatch(/Nr\.|Blatt/);
     expect(JSON.stringify((dd.header as (s: number) => unknown)(1))).not.toContain("Einheit");
   }, 20_000);
 
