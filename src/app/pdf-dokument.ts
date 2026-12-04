@@ -1003,8 +1003,8 @@ function vermerkKasten(
  * Kopfzeile jeder Bogenseite, im oberen Seitenrand (R5-A2, R5-A3). Der Rand
  * liegt ohnehin leer; die Zeile kostet dem Satz keine Höhe und damit keine
  * Seite. Seite 1 bleibt im Rand leer, sie trägt die Einheit ohnehin im Kopf des
- * Bogens. Auf jeder Folgeseite stehen Nr. und Einheit: Eine verrutschte Seite 2
- * war sonst eine Namensliste ohne Absender.
+ * Bogens. Auf jeder Folgeseite stehen Einheit und Blattzahl: Eine verrutschte
+ * Seite 2 war sonst eine Namensliste ohne Absender.
  */
 // 16 pt = 5,6 mm vom Papierrand: Viele Drucker lassen oben 3 bis 5 mm unbedruckt (R6-A2; vorher 6 pt = 2 mm).
 const RAND_ZEILE_Y = 16;
@@ -1037,12 +1037,12 @@ function kopfName(name: string): string {
 }
 
 /**
- * Kopfzeile einer Bogenseite: leer auf Blatt 1, ab Blatt 2 Ausfülllinie für die
- * Nr., Einheit und Blattzahl. `blatt`/`von`: Seite dieses Bogens.
+ * Kopfzeile einer Bogenseite: leer auf Blatt 1, ab Blatt 2 Einheit und
+ * Blattzahl. `blatt`/`von`: Seite dieses Bogens.
  */
 function bogenKopfzeile(einheit: string, blatt: number, von: number): Content {
   if (blatt === 1) return { text: "" };
-  return randZeile(`Nr. ______  ·  ${kopfName(einheit)}  ·  Blatt ${blatt} von ${von} dieses Bogens`);
+  return randZeile(`${kopfName(einheit)}  ·  Blatt ${blatt} von ${von} dieses Bogens`);
 }
 
 
@@ -1307,14 +1307,11 @@ function qrBlock(
 }
 
 /**
- * Kasten oben auf dem Vordruck: was der Meldekopf auf das Papier schreibt —
- * Eingang, Nummer, Zug, Übung, und der Haken „ins Gerät übertragen“. Auf dem
- * Vordruck fehlte beides: Nach einer Papierphase tippen zwei Helfer denselben
- * Stapel ab oder ein Blatt bleibt liegen, und ein handschriftlicher
- * Übungsbogen wird in einer echten Lage mitgezählt (Audit Runde 4, R4-A4).
- * Die Felder entsprechen dem Kasten „Stand am Meldekopf“ der Sammel-PDF.
+ * Kasten oben auf dem Vordruck: das Kästchen „Übung“ (ein handschriftlicher
+ * Übungsbogen wird sonst in einer echten Lage mitgezählt, R4-A4) und der
+ * Hinweis zum Beiblatt. Zeilen für Vermerke des Meldekopfs trägt er nicht.
  */
-function blankoMeldekopf(z: BlankoZeilen): Content {
+function blankoHinweise(z: BlankoZeilen): Content {
   return {
     table: {
       widths: ["*"],
@@ -1322,20 +1319,11 @@ function blankoMeldekopf(z: BlankoZeilen): Content {
         [
           {
             stack: [
-              {
-                text: "Meldekopf:   Nr. ______   ·   eingegangen am ____________  um ____:____ Uhr   ·   Zug / Verband: ________________",
-              },
-              // „abgerückt am … um …" neben „eingegangen": Rückt die Einheit ab, während das Gerät aus ist, steht die
-              // Uhrzeit auf ihrem Blatt statt nur auf dem Meldeblock (R11-A2).
-              {
-                // Zwei Zeilen: Mit gezeichneten Kästchen (pdf-kaestchen.ts) bricht eine Zeile nur am Ende sauber um.
-                text: `${kasten(false)} ÜBUNG (kein Einsatz)  ·  abgerückt am __________ um ____:____ Uhr\nins Gerät übertragen ${kasten(false)} von ______ um ____:____ Uhr`,
-                margin: [0, 5, 0, 0],
-              },
+              { text: `${kasten(false)} ÜBUNG (kein Einsatz)` },
               // Beiblatt (R5-A6): Der Vordruck fasst 4 Fahrzeuge und 6 Qualifikationen. Mehr gehört
-              // auf einen zweiten Vordruck mit gleicher Einheit und Nr., nicht an den Rand.
+              // auf einen zweiten Vordruck mit gleicher Einheit, nicht an den Rand.
               {
-                text: `Blatt ____ von ____   ·   Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen, dort Einheit und Nr. eintragen und hier die Blattzahl nachtragen.`,
+                text: `Blatt ____ von ____   ·   Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen, dort die Einheit eintragen und hier die Blattzahl nachtragen.`,
                 bold: false,
                 fontSize: 7.5,
                 lineHeight: 1.25,
@@ -1909,13 +1897,13 @@ export function pdfDokument(
     ...(blanko
       ? {}
       : { files: { [EEB_JSON_DATEINAME]: bogenAlsEingebetteteDatei(b) } }),
-    // Kopfzeile im Seitenrand: Seite 1 leer, jede Folgeseite Nr. und Einheit
+    // Kopfzeile im Seitenrand: Seite 1 leer, jede Folgeseite Einheit und Blattzahl
     // (R5-A3). Die Sammel-PDF nimmt nur den Inhalt
     // dieses Dokuments und setzt ihre eigene Kopfzeile mit der Nr. des Meldekopfs.
     header: blanko
       ? (seite) =>
           seite > 1
-            ? randZeile("Einheit: ______________________________   ·   Nr. ______   ·   Blatt ____ von ____")
+            ? randZeile("Einheit: ______________________________   ·   Blatt ____ von ____")
             : { text: "" }
       : (seite, gesamt) =>
           bogenKopfzeile(
@@ -1944,8 +1932,8 @@ export function pdfDokument(
       // Störer VOR dem Kopf: das Wasserzeichen allein kann beim Kopieren oder
       // blassen Druck untergehen, die Textzeile nicht.
       ...(b.uebung ? [uebungsStoerer()] : []),
-      // ---- Meldekopf-Kasten (nur Vordruck) ----
-      ...(blanko ? [blankoMeldekopf(blanko)] : []),
+      // ---- Kasten „Übung“ und Beiblatt (nur Vordruck) ----
+      ...(blanko ? [blankoHinweise(blanko)] : []),
       // ---- Kopf ----
       titelZeile(),
       {
