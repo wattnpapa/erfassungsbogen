@@ -26,6 +26,7 @@ import { einheitAnzeigename, orgLabel, neuePerson, neuesFahrzeug, zeitgruppe, ty
 import { EEB_JSON_DATEINAME, bogenAlsEingebetteteDatei, pdfDokument, stiftHinweis, codeKopfzeile, ohneVorbelegung, erreichbarkeitZeilen, nichtDarstellbareNamen, nichtDarstellbareBetroffene, ansprechpersonPapier, umschrift, umschriftBetroffene } from "./pdf-dokument";
 import { THW_LOGO_JPEG } from "./pdf-logo-thw";
 import { ORG_LOGOS } from "./pdf-logos";
+import { einheitSymbolKnapp } from "./taktische-zeichen-bogen";
 
 const QR_BILD = "data:image/png;base64,QRTESTBILD";
 const QR_URL = "https://erfassungsbogen.app/#TESTPAYLOAD";
@@ -683,10 +684,40 @@ describe("Titelbalken im Raster der THWin-Vorlage", () => {
     }
   });
 
+  it("links steht das taktische Zeichen der Einheit, nicht ihr Kurzzeichen", () => {
+    const b = basisBogen();
+    const zeichen = einheitSymbolKnapp(b.einheit, b.personal, 25);
+    const t = JSON.stringify(pdfDokument(b, QR).content);
+    expect(t).toContain(JSON.stringify(zeichen.svg));
+    expect(t).toContain(`"width":${zeichen.width},"height":25`);
+  });
+
+  it.each([OrganisationsTyp.FEUERWEHR, OrganisationsTyp.DRK, OrganisationsTyp.POLIZEI, OrganisationsTyp.SONSTIGE])(
+    "Organisation %i: auch dort das Zeichen der Einheit",
+    (org) => {
+      const b = basisBogen();
+      b.einheit.organisation = org;
+      b.einheit.einheitsTyp = { freitext: "Löschzug" };
+      expect(JSON.stringify(pdfDokument(b, QR).content)).toContain(JSON.stringify(einheitSymbolKnapp(b.einheit, b.personal, 25).svg));
+    },
+  );
+
+  it("Einzelperson: die Raute der Person mit ihrer Funktion", () => {
+    const b = basisBogen();
+    b.einheit.einzelperson = true;
+    b.einheit.einheitsTyp = { freitext: "Baufachberater/in" };
+    b.personal = [neuePerson()];
+    b.fahrzeuge = [];
+    const zeichen = einheitSymbolKnapp(b.einheit, b.personal, 25);
+    expect(zeichen.svg).toContain(">BFB</text>");
+    expect(JSON.stringify(pdfDokument(b, QR).content)).toContain(JSON.stringify(zeichen.svg));
+  });
+
   it("Vordruck: weder Logo noch Organisation, nur die Beschriftung zum Ausfüllen", () => {
     const t = JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: 1, personal: 1, qualifikationen: 1 }).content);
     expect(t).not.toContain(THW_LOGO_JPEG);
     expect(t).toContain('"text":"Organisation:"');
     expect(t).toContain('"text":"Einheit:"');
+    expect(t).not.toContain(JSON.stringify(einheitSymbolKnapp(basisBogen().einheit, [], 25).svg));
   });
 });

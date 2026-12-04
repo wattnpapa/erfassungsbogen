@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import { OrganisationsTyp, Zeichenfarbe, type Einheit } from "@bos/eeb-format";
 import { THW_EINHEITSTYPEN, THW_FAHRZEUGTYPEN } from "@bos/vokabulare";
 import { THW_EINHEIT_ZEICHEN, THW_FAHRZEUG_ZEICHEN, TZ_SYMBOLE, ZEICHENFARBEN } from "@bos/taktische-zeichen";
-import { einheitSymbolSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
+import { einheitSymbolKnapp, einheitSymbolSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
 
 describe("Zuordnung Vokabular → Zeichen", () => {
   it("ordnet jedem THW-Vokabular-Eintrag ein Zeichen zu (oder bewusst keins)", () => {
@@ -99,5 +99,34 @@ describe("Einzelperson", () => {
     });
     expect(s).toContain("M64,128 L128,64 L192,128 L128,192 Z");
     expect(s).toContain(">BFB</text>");
+  });
+});
+
+describe("einheitSymbolKnapp() — Zeichen für den Titelbalken des PDF", () => {
+  it("beschneidet die Formation auf ihren Inhalt und rechnet die Breite aus der Höhe", () => {
+    const z = einheitSymbolKnapp({ organisation: OrganisationsTyp.THW, einheitsTyp: { code: 6 }, hierarchie: [] }, undefined, 25);
+    expect(z.svg).toMatch(/^<svg [^>]*viewBox="6 10 244 186">/);
+    expect(z.svg).not.toMatch(/^<svg [^>]*(width|height)=/);
+    expect(z.height).toBe(25);
+    expect(z.width).toBe(32.8);
+    // Der Inhalt bleibt das Zeichen der Sammlung.
+    expect(z.svg.replace(/^<svg[^>]*>/, "")).toBe(TZ_SYMBOLE["THW_Einheiten/FGr_Räumen_A"]!.replace(/^<svg[^>]*>/, ""));
+  });
+
+  it("schneidet die Raute der Einzelperson quadratisch aus", () => {
+    const z = einheitSymbolKnapp(
+      { organisation: OrganisationsTyp.DRK, einzelperson: true, einheitsTyp: { freitext: "Fachberater/in" }, hierarchie: [] },
+      undefined,
+      25,
+    );
+    expect(z.svg).toMatch(/^<svg [^>]*viewBox="60 60 136 136">/);
+    expect(z.width).toBe(25);
+  });
+
+  it("alle Einheitenzeichen der Sammlung liegen auf der 256er-Fläche, auf die sich der Ausschnitt bezieht", () => {
+    for (const [name, svg] of Object.entries(TZ_SYMBOLE)) {
+      if (!/Einheiten\//.test(name)) continue;
+      expect(svg, name).toMatch(/^<svg [^>]*viewBox="0 0 256 256"/);
+    }
   });
 });

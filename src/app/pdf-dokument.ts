@@ -52,7 +52,7 @@ import { betriebsstoffText } from "./auswertung";
 import { type AngabenSeit } from "./angaben-alter";
 import { ANONYM_PERSONAL_SATZ, codeGueltigBisText } from "./anonym-hinweis";
 import { anfuehrung } from "./typografie";
-import { fahrzeugGrundzeichenSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
+import { einheitSymbolKnapp, fahrzeugGrundzeichenSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
 import { sitzplaetzeRichtwert } from "@bos/vokabulare/sitzplaetze";
 import { orgFarbePapier } from "./org-farben";
 import { THW_LOGO_BREITE, THW_LOGO_HOEHE, THW_LOGO_JPEG } from "./pdf-logo-thw";
@@ -1842,19 +1842,20 @@ export function pdfDokument(
   }
 
   /**
-   * Titelbalken wie in der Vorlage: links das Kurzzeichen der Einheit, in der
+   * Titelbalken wie in der Vorlage, links aber das taktische Zeichen der Einheit
+   * statt ihres Kurzzeichens, in der
    * Mitte der Titel weiß auf der Kennfarbe, rechts das Logo der Organisation
    * (THW: Wortbildmarke aus der Vorlage; ASB, Bundespolizei, Bundeswehr, DLRG, DRK,
    * Feuerwehr, JUH, MHD:
    * pdf-logos.ts), bei allen ohne Logo der Name der Organisation als Text.
    */
-  // Kurzzeichen links im Titelbalken (in der Vorlage „Fb Fü 6 / K (A)“): Die
-  // Spalte ist nur 56 pt breit. Kurze Zeichen wie „FGr K (A)“ stehen in 10 pt,
-  // etwas längere in 7 pt; ein Wort, das auch dann nicht passt
-  // („Schwerpunktfeuerwehr“), bliebe zerhackt und fällt weg — der Titel daneben
-  // nennt die Einheit ohnehin ausgeschrieben.
-  const titelKurz = laengstesWort(typKurz) <= 13 ? typKurz : "";
-  const titelKurzGroesse = laengstesWort(titelKurz) <= 9 ? schrift : 7;
+  // Links im Titelbalken steht das taktische Zeichen der Einheit bzw. der
+  // Einzelperson (DV 102), bei jeder Organisation. Die Vorlage druckt dort das
+  // Kurzzeichen („Fb Fü 6 / K (A)“); das Zeichen sagt dasselbe und ist am
+  // Meldekopf schneller erkannt. Der Titel daneben nennt die Einheit ohnehin
+  // ausgeschrieben. Die Zeile ist 29,8 pt hoch, innen bleiben 25,8 pt; im
+  // verdichteten Satz bestimmt das Zeichen die Zeilenhöhe und ist kleiner.
+  const titelZeichen = einheitSymbolKnapp(b.einheit, b.personal, dicht ? 16 : 25);
   const titelZeile = (): Content => {
     const mitte = (extra: Partial<TableCell>): TableCell =>
       ({ alignment: "center", verticalAlignment: "middle", ...extra }) as TableCell;
@@ -1896,7 +1897,7 @@ export function pdfDokument(
         body: [
           [
             // Der Vordruck gehört keiner Einheit — sie wird erst beim Ausfüllen bekannt.
-            mitte({ text: blanko ? "Einheit:" : titelKurz, bold: true, fontSize: titelKurzGroesse }),
+            blanko ? mitte({ text: "Einheit:", bold: true }) : mitte({ ...titelZeichen }),
             mitte({
               text: blanko ? "Erfassungsbogen" : `Erfassungsbogen ${typName}`,
               color: farbe.schrift,
