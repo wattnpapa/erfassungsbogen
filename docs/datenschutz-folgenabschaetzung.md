@@ -1,7 +1,7 @@
 # Datenschutz-Folgenabschätzung
 
 **Digitaler Einheiten-Erfassungsbogen — Vorlage/Entwurf**
-Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-11-27 — Version 0.1 (Entwurf)
+Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-12-04 — Version 0.1 (Entwurf)
 
 > Diese Markdown-Datei ist die gepflegte Fassung (ursprünglich aus
 > `DSFA-Erfassungsbogen.docx`). Der Text beschreibt den Stand des Repositorys
@@ -13,7 +13,7 @@ Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-11-27 — Version 
 Dies ist ein technisch fundierter Entwurf, **keine Rechtsberatung** und keine
 fertige, rechtsverbindliche Datenschutz-Folgenabschätzung. Er wurde auf Basis
 einer Analyse des öffentlichen Quellcodes von `wattnpapa/erfassungsbogen`
-(Stand 2026-11-27, `main`, inkl. der vier Kern-Submodule) erstellt
+(Stand 2026-12-04, `main`, inkl. der vier Kern-Submodule) erstellt
 und beschreibt, was die Software technisch tut — nicht, wie eine konkrete
 Organisation sie einsetzt, konfiguriert oder rechtlich einordnet.
 
@@ -89,7 +89,7 @@ Ausgenommen sind Übungsbögen und Vorlagen.
 | Vertreten durch | `[Name, Funktion]` |
 | Datenschutzbeauftragte/r (falls bestellt) | `[Name, Kontakt]` |
 | Ersteller dieses Entwurfs | KI-gestützte Analyse des öffentlichen Quellcodes (Claude), auf Anforderung von `[Name]` |
-| Grundlage | Repository `wattnpapa/erfassungsbogen`, Stand 2026-11-27, `main`, inkl. Submodule (Schema 13) |
+| Grundlage | Repository `wattnpapa/erfassungsbogen`, Stand 2026-12-04, `main`, inkl. Submodule (Schema 13) |
 | Version dieses Dokuments | 0.1 (Entwurf) |
 | Datum | `[Datum der Freigabe einfügen]` |
 | Nächste Überprüfung | `[Datum, spätestens bei wesentlicher Änderung der Software oder des Einsatzzwecks]` |
@@ -182,6 +182,9 @@ definieren.
 - Übernahme eines ausgefüllten THW-Word-Bogens (`.docx`) in die App, damit eine
   Einheit, die ihren Bogen mit der Word-Vorlage des THW erstellt hat, nicht
   abgetippt werden muss.
+- Übernahme eines auf Papier ausgefüllten Bogens (Vordruck von Hand oder
+  Ausdruck ohne lesbaren QR-Code) aus einem Foto oder Scan, damit der Meldekopf
+  ihn nicht vollständig abtippen muss.
 - Zusammenstellen der Mannschaft eines Bogens aus einem lokal eingelesenen
   Personalstamm (Helferliste der Dienststelle) oder aus einer gespeicherten
   Vorlage (Stammdaten der eigenen Einheit).
@@ -230,7 +233,7 @@ Kräfteübersicht; sie liegt bei der Meldekopf-App.
 | Unterbringungs-/verpflegungsrelevante Angaben | Geschlecht (M/W/D), Ernährungsform (inkl. vegetarisch/vegan) | Pflicht je Personaleintrag | `Person` — kein Gesundheitsdatum im Sinne Art. 9 DSGVO, dient der Logistikplanung; die Ernährungsform kann im Einzelfall Rückschlüsse auf Religion oder Gesundheit zulassen |
 | Kontaktdaten | Telefon, E-Mail (jeweils dienstlich oder privat gekennzeichnet), Funkrufname der Person (dienstliche Kennung des Handfunkgeräts, stets dienstlich) | Optional, laut Code-Kommentar „i. d. R. nur Führungskräfte" | `Kontakt`, `KontaktArt` |
 | Fahrzeugbezogen (potenziell personenbeziehbar) | Kennzeichen, Funkrufname; ohne Personenbezug: Farbe des taktischen Zeichens (kommunal oder grau, für Gerät von Partnern) | Optional | `Fahrzeug` |
-| Freitext der Einheit | „Sonstiges" (Bemerkung der Einheit); nimmt beim Word-Import auch auf, was sich keinem Feld zuordnen lässt | Optional | `Erfassungsbogen.sonstiges` — kann Personenbezug enthalten, entfällt mit der Anonymisierung (5.7) |
+| Freitext der Einheit | „Sonstiges" (Bemerkung der Einheit); nimmt beim Word-Import und beim Einlesen eines Papierbogens auch auf, was sich keinem Feld zuordnen lässt | Optional | `Erfassungsbogen.sonstiges` — kann Personenbezug enthalten, entfällt mit der Anonymisierung (5.7) |
 | Freiwillige Absenderangabe | Name, E-Mail, Telefon | Vollständig freiwillig (Opt-in) | Absenderkarte, `docs/datenmodell.md` |
 | Geräteschlüssel | Öffentlicher Ed25519-Schlüssel (kein Personenbezug für sich allein) | Automatisch, lokal erzeugt | `signatur.ts` |
 | Einsatzkontext | Einsatzort/-auftrag, Zeitraum mit optionaler Uhrzeit zu „von" und „bis" (ISO 8601 mit dem Zeitzonen-Offset des erfassenden Geräts) | Pflicht | `Einsatz` — Angabe zum Einsatz der Einheit, kein Merkmal einzelner Helfer; kann in Verbindung mit Personaldaten mittelbar Rückschlüsse auf Aufenthaltsorte erlauben. Der Offset verrät nur die Zeitzone |
@@ -296,6 +299,20 @@ biometrische Daten, strafrechtliche Daten.
   nach dem Import nennt es. Die Word-Datei selbst bleibt, wo sie war, und wird
   von der App nicht gespeichert. Für den so entstandenen Bogen gelten Frist und
   Löschwege wie für jeden anderen.
+- Alternativ: Einlesen eines Papierbogens aus einem Foto oder Scan
+  („Papierbogen einlesen…"). Die App sucht das Blatt im Bild, richtet es gerade
+  und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld.
+  Handschrift tippt der Nutzer ab; gedruckte Schrift liest eine Texterkennung,
+  die als Teil der App auf dem Gerät läuft, und schlägt den Text vor. In den
+  Bogen (unsigniert) gelangt nur, was der Nutzer gegengelesen und bestätigt
+  hat: Einheit und Ebenen, Zeitraum und Auftrag, Personal mit Funktion, Rolle,
+  Name und Erreichbarkeit, Qualifikationen, Fahrzeuge, „Sonstiges". Stärke,
+  Ansprechperson, Sofortbedarf und Ankreuzfelder werden nicht vom Papier
+  gelesen. Das Bild wird nicht übertragen und nicht gespeichert: Es liegt nur
+  im Arbeitsspeicher des Fensters und ist mit dessen Schließen verworfen; die
+  Bilddatei bleibt, wo sie war (auf einem Mobilgerät also gegebenenfalls in der
+  Fotogalerie, wenn das Foto mit der Kamera-App entstand). Für den so
+  entstandenen Bogen gelten Frist und Löschwege wie für jeden anderen.
 - Optionaler Ausdruck (PDF) oder Tabellenexport (CSV) des Bogens. Das PDF
   enthält den Bogen im Formularlayout, den QR-Code und den Bogen als
   eingebettete Daten. Es druckt je Person auch die Zählrolle (F/UF/M),
@@ -353,7 +370,8 @@ Hierarchie-Ebenen und der Freitext „Sonstiges". Stärke, Unterbringung und
 Verpflegung bleiben als Summen erhalten (Stärkerolle, Geschlecht und Ernährung
 je namenloser „Einsatzkraft n").
 
-- **Wirkt auf:** jeden eingelesenen Bogen (Scan, Link, Datei/PDF, Word-Bogen),
+- **Wirkt auf:** jeden eingelesenen Bogen (Scan, Link, Datei/PDF, Word-Bogen,
+  Papierbogen aus Foto),
   den Entwurf, den Bogen auf dem Rückholplatz und jede Meldung einer
   Einsatz-Sammlung im Altbestand (samt empfangenem Rohpayload und
   Signaturnachweis mit Absenderangaben). Die Regel steht in
@@ -595,7 +613,11 @@ Die Software zeigt an mehreren Stellen erkennbare Datensparsamkeit „by Design"
 Schema-Migrationen (`hilfen.ts`) verhindern, dass ältere Datensätze mit
 veralteten Feldbedeutungen fehlinterpretiert werden; Bögen ab Schema 2 bleiben
 lesbar. Eine inhaltliche Richtigkeitsprüfung der Nutzereingaben findet —
-erwartungsgemäß für ein Erfassungswerkzeug — nicht statt. Der Richtigkeit
+erwartungsgemäß für ein Erfassungswerkzeug — nicht statt. Beim Einlesen eines
+Papierbogens aus einem Foto kann die Texterkennung gedruckte Schrift falsch
+lesen; deshalb steht jeder Vorschlag unter dem Bildausschnitt des Feldes,
+unsicher Gelesenes ist markiert, und übernommen wird erst nach Bestätigung
+durch den Nutzer. Der Richtigkeit
 dienen die Kennzeichnungen in PDF und CSV (vereinfachte oder umgeschriebene
 Namen, nicht gemeldete Sollstärke, Vorbelegungen nicht als gemeldet; 5.5) und
 die Rückfrage, bevor Beispielnamen als echte Angaben weitergegeben werden.
@@ -755,6 +777,7 @@ Diese Einschätzung ersetzt keine rechtliche Prüfung.
 - `src/app/personalstamm.ts`, `src/app/personalstamm-import.ts` — Personalstamm
 - `src/app/meldekopf-app.ts`, `src/app/meldekopf-altbestand.ts`, `src/app/einsaetze-lesen.ts` — Verweis auf die Meldekopf-App, Altbestand an Sammlungen
 - `src/app/word-bogen.ts` — Import des THW-Word-Bogens
+- `src/app/scan-ui.tsx`, `src/app/scan-bild.ts`, `src/app/scan-bogen.ts`, `src/app/scan-texterkennung.ts` — Papierbogen aus Foto oder Scan, Texterkennung auf dem Gerät
 - `src/app/statistik.ts` — Reichweitenmessung (GoatCounter), dokumentierte Rechtsgrundlage im Code-Kommentar
 - `src/app/csv.ts`, `src/app/bogen-csv.ts` — Export-Format CSV und dessen Absicherung
 - `src/app/sicherung.ts`, `src/app/vorlagen.ts` — Datensicherung, Löschen, Papierkorb

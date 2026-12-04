@@ -1,7 +1,7 @@
 # Informationssicherheitskonzept
 
 **Digitaler Einheiten-Erfassungsbogen — Vorlage/Entwurf**
-Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-12-03 — Version 0.1 (Entwurf)
+Grundlage: Repository `wattnpapa/erfassungsbogen`, Stand 2026-12-04 — Version 0.1 (Entwurf)
 
 > Diese Markdown-Fassung ist die gepflegte Fassung (ursprünglich aus
 > `ISK-Erfassungsbogen.docx`). Der Text beschreibt den Stand des Repositorys zum
@@ -146,7 +146,7 @@ damit dieselbe Menge. Ausnahmen davon sind in der Tabelle genannt.
 | D2r | Beiseitegelegte unlesbare Bestände | Unlesbare Gesamttexte und Teile von Vorlagen, Altbestand-Sammlungen und Absenderkarte, unverändert abgelegt, bevor der Kern sie beim nächsten Schreiben verwerfen würde (`src/app/unlesbar.ts`); **können Personendaten enthalten**; fallen nach 90 Tagen weg, auf Wunsch früher („Beiseitegelegtes entfernen…") | `localStorage` (`eeb.unlesbar.v1`) |
 | D2s | Merker zu Übungsbögen | Namen und Rufnummern des geöffneten Übungsbogens (erfundene Daten bzw. Bogen mit Übungsmarke), damit die App warnt, wenn sie nach Abwählen der Übung als echte Angaben weitergegeben würden (`eeb.beispiel-herkunft.v1`); Prüfsumme des unverändert geöffneten Übungsbogens (`eeb.beispiel-offen.v1`). Beide entfallen, sobald kein Bogen offen ist (`src/app/beispiel-herkunft.ts`) | `localStorage` |
 | D2t | Bedienvorgaben und Hilfseinträge | Anzeige-Modus (`eeb.anzeigemodus.v1`, Vorgänger `eeb.feldmodus.v1`), Sichtschutz „Namen verbergen" (`eeb.namen-verbergen.v1`, nur gesetzt, wenn an), abgeschaltete Screenshot-Sperre (`eeb.bildschirmschutz.v1`, nur gesetzt, wenn aus), zuletzt gewählte Organisation (`eeb.schnellOrganisation.v1`, eine Zahl), Ein-Zeichen-Probe bei Schreibfehlern, die sofort entfernt wird (`eeb.speicherprobe`). Ohne Präfix `eeb.` und damit weder in der Datensicherung noch von „Alle Daten löschen" erfasst: gewählte Kamera (`eeb-kamera`), gewählter Scan-Weg (`eeb-scanweg`, nur „handscanner"), Schalter der Plattform-Vorschau (`eeb-debug`, `eeb-debug-plattform`, `eeb-debug-rahmen`) und der Widerspruch gegen die Reichweitenmessung (`skipgc`). Keine Personendaten | `localStorage` |
-| D2u | Offline-Vorrat im Cache Storage | Anwendungsdateien (Workbox-Precache), zweite Stufe mit Übungsbögen, Themenseiten und Fotos (`eeb-zusatz`, höchstens 1 500 Einträge), auf Abruf geöffnete Übungsbögen der THW-Ortsverbände und niedersächsischer Wachen (`eeb-ov-beispiele`, höchstens 4 000 Einträge). Nur Dateien der eigenen Herkunft; keine Bögen des Nutzers, keine Personendaten (die Übungsbögen tragen erfundene Personen; die Wachen-Bögen echte Funkrufnamen, Kennzeichen und Wachennamen von Dienstfahrzeugen) | Cache Storage des Browsers (nur Web-App) |
+| D2u | Offline-Vorrat im Cache Storage | Anwendungsdateien (Workbox-Precache), zweite Stufe mit Übungsbögen, Themenseiten, Fotos und der Texterkennung für Papierbögen (`eeb-zusatz`, höchstens 1 500 Einträge), auf Abruf geöffnete Übungsbögen der THW-Ortsverbände und niedersächsischer Wachen (`eeb-ov-beispiele`, höchstens 4 000 Einträge). Nur Dateien der eigenen Herkunft; keine Bögen des Nutzers, keine Personendaten (die Übungsbögen tragen erfundene Personen; die Wachen-Bögen echte Funkrufnamen, Kennzeichen und Wachennamen von Dienstfahrzeugen) | Cache Storage des Browsers (nur Web-App) |
 | D3 | Absenderkarte | Freiwillige Kontaktangabe (Name/E-Mail/Telefon) der meldenden Person | `localStorage` (`eeb.absenderkarte.v1`) |
 | D4 | Privater Geräteschlüssel | Ed25519-Schlüssel zur Signatur weitergereichter Bögen (`src/app/geraete-schluessel.ts`) | `localStorage` (`eeb.geraeteschluessel.v1`), **unverschlüsselt als Hex**; lässt er sich beim ersten Erzeugen nicht speichern (Speicher voll/gesperrt), nur im Arbeitsspeicher der offenen Seite, bis Platz ist — die Übersicht sagt das am Siegel. Der private Schlüssel steht auch in jeder Sicherungsdatei |
 | D5 | QR-Payload / Link / Exportdatei | Binär kodierter, komprimierter Bogen zur Übergabe an ein zweites Gerät, als QR-Code oder als Link (`https://erfassungsbogen.app/#…` bzw. `https://meldekopf.erfassungsbogen.app/#…`; der Bogen steht im Fragment und geht nicht an den Server); ebenso eine geteilte Vorlage (QR/Link mit Marker `V.`, oder JSON-Datei `eeb-vorlage-*.json`) und die Sicherungsdatei (`eeb-sicherung-*.json`) | Transient (QR-Code-Anzeige) bzw. Datei auf dem Gerät oder in einer vom Nutzer gewählten Ablage (z. B. Cloud-Ordner) |
@@ -372,6 +372,11 @@ connect-src 'self' file: https://erfassungsbogen.goatcounter.com
   WebAssembly-Modulen (kein `eval`, kein Inline-Skript) und ist nötig für den
   QR-Decoder ZXing (`assets/zxing_reader-*.wasm` aus dem eigenen Bundle); ohne
   die Freigabe fiele die App still auf den JavaScript-Decoder jsQR zurück.
+  Dieselbe Freigabe nutzt der Rechenkern der Texterkennung für Papierbögen
+  (Tesseract, `assets/tesseract-core-*.js`). Sein Worker ist eine Datei des
+  eigenen Ursprungs (`scan-ocr-worker.js`), kein `blob:`-Skript; er lädt den
+  Tesseract-Worker nur vom eigenen Ursprung nach und lehnt jeden `fetch` ab,
+  der nicht die Frage nach dem mitgelieferten Sprachmodell ist.
   Geladen werden kann nur, was `'self'` liefert.
 - `style-src` behält `'unsafe-inline'` bewusst, weil React `style`-Attribute an
   Elementen setzt.
@@ -449,6 +454,20 @@ entscheidet der Nutzer (DSFA 5.8).
   durchlaufen danach dieselben Wege wie jeder andere Bogen (Prüfung,
   CSV-Formel-Abwehr, `winAnsiText`). Fehler meldet der Leser als ganzen Satz,
   nie als Parser-Text.
+- **Foto oder Scan eines Papierbogens** („Papierbogen einlesen…",
+  `src/app/scan-ui.tsx`): Bilddatei höchstens 40 MB; geöffnet wird sie vom
+  Bilddecoder des Browsers (`createImageBitmap`), gerechnet mit höchstens
+  4 200 px Kantenlänge. Blattsuche und Feldraster (`scan-bild.ts`) sind reine
+  Rechnung auf Graustufen. Gedruckte Schrift liest Tesseract als WebAssembly in
+  einem Worker auf dem Gerät (`scan-texterkennung.ts`); Rechenkern, Worker und
+  Sprachmodell stammen aus dem eigenen Bundle, nichts wird nachgeladen oder im
+  Browser abgelegt (`cacheMethod: "none"`). Das Bild und die Ausschnitte liegen
+  nur im Arbeitsspeicher des Fensters und sind mit dem Schließen verworfen.
+  Erkannter Text ist ein Vorschlag in einem Eingabefeld: In den Bogen gelangt
+  nur, was ein Mensch gegengelesen und mit „In Bogen übernehmen" bestätigt hat;
+  unsicher Gelesenes ist markiert, leere und unsichere Felder lösen eine
+  Rückfrage aus. Der Bogen trägt wie jeder Datei-Import keine Signatur und
+  durchläuft danach dieselben Wege wie jeder andere Bogen.
 - **Personalstamm** (`src/app/personalstamm-import.ts`, CSV oder .xlsx): Datei
   höchstens 10 MB, höchstens 3 000 Personen und 60 Spalten; die .xlsx liest
   derselbe ZIP-Leser mit Entpack-Grenze 40 MB je XML-Datei, das XML der
@@ -608,6 +627,7 @@ ORP.1 Organisation, INF.1 Gebäude) sind nicht Gegenstand dieses Dokuments.
 | Signierte/verifizierbare Auslieferungspakete | Teilweise erfüllt | Android-APK mit dem Keystore aus den CI-Secrets signiert. Windows-Installer (NSIS) und Linux-Pakete entstehen in `release.yml` ohne Code-Signatur. macOS-Signatur und -Notarisierung sind vorgesehen und greifen nur mit hinterlegten Secrets; der macOS-Job ist stillgelegt (`if: false`) |
 | Versionierte, nachvollziehbare Abhängigkeiten | Erfüllt | `package-lock.json` je Teilprojekt/Submodul, Versionen gepinnt; Submodule über `file:` eingebunden |
 | Regelmäßige Prüfung auf bekannte Schwachstellen in Abhängigkeiten (SCA) | Erfüllt | `.github/dependabot.yml`: wöchentlich montags über npm und GitHub-Actions, `@bos/*` ausgenommen (Submodule). `npm audit --omit=dev --audit-level=high` blockiert in `ci.yml` und `release.yml` über die Laufzeit-Abhängigkeiten; `npm audit` über das Bau-/Testwerkzeug läuft als Hinweis ohne Blockade. Transitive Schwachstellen ohne direkten Fix werden über gezielte `overrides` in `package.json` geschlossen (glob, minimatch; beide Bau-/Testwerkzeug) |
+| Mitgelieferte Fremdbausteine mit eigenem Laufzeitcode | Erfüllt | Die Texterkennung für Papierbögen bringt `tesseract.js`, `tesseract.js-core` (WebAssembly) und das Sprachmodell `@tesseract.js-data/deu` als gepinnte npm-Abhängigkeiten mit; sie stehen in SBOM und `npm audit`, werden aus dem eigenen Bundle ausgeliefert und nie von einem CDN geholt (Kern, Worker und Sprachmodell sind in `scan-texterkennung.ts` fest auf eigene Dateien gelegt) |
 | Stückliste der ausgelieferten Software (SBOM) | Erfüllt | `npm run sbom` (`scripts/sbom.ts`) erzeugt CycloneDX 1.6 aus den fünf `package-lock.json`; in CI und Release als Artefakt |
 | Absicherung der CI-Actions | Erfüllt | Die einzige Fremd-Action außerhalb von `actions/*` mit Schreibrecht (`softprops/action-gh-release`) ist auf einen Commit-Hash gepinnt; Dependabot hebt Hash und Versionskommentar gemeinsam |
 | Dokumentierter Meldeweg für Schwachstellen | Erfüllt | `SECURITY.md` im Hauptrepository: Geltungsbereich (Hauptrepo + die vier `vendor/`-Submodule), Private Vulnerability Reporting auf GitHub bzw. E-Mail, angestrebte Fristen (7 Tage Eingangsbestätigung, 30 Tage Einschätzung, Veröffentlichung nach Fix bzw. spätestens nach 90 Tagen) |
@@ -725,6 +745,7 @@ Quellcode und dessen Code-Kommentare/Dokumentation:
 - `vendor/eeb-format/src/signatur.ts`, `src/app/geraete-schluessel.ts` — Schlüsselerzeugung, Signatur, Speicherung
 - `vendor/eeb-format/src/codec.ts`, `model.ts`, `datenschutzfrist.ts` — Payload-Format, Schema, Datenschutzfrist
 - `src/app/hilfen.ts`, `bogen-pruefung.ts`, `word-bogen.ts`, `personalstamm-import.ts` — Entpack-Grenzen, Eingangsprüfung, Importwege
+- `src/app/scan-ui.tsx`, `scan-bild.ts`, `scan-felder.ts`, `scan-bogen.ts`, `scan-texterkennung.ts`, `public/scan-ocr-worker.js` — Papierbogen aus Foto oder Scan einlesen, Texterkennung auf dem Gerät
 - `src/app/csv.ts`, `bogen-csv.ts`, `pdf.ts` — Exportformate und deren Absicherung
 - `src/app/sicherung.ts`, `vorlagen.ts`, `entwurf.ts`, `unlesbar.ts`, `datenschutz-uhr.ts`, `uhr-korrektur.ts` — Datensicherung, Löschwege, Papierkorb, Fristen
 - `src/app/meldekopf-app.ts`, `meldekopf-altbestand.ts`, `meldekopf-weg.tsx` — Verweis auf die Meldekopf-App, Altbestand

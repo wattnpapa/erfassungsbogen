@@ -17,7 +17,9 @@
  *   des Kerns, damit die Startseite beim Laden einen Fortschritt zeigen kann.
  * - **Nur auf Abruf** (seit 2026-11-08): die Bögen aller THW-Ortsverbände
  *   (istNurAufAbruf) — weder Kern noch Zusatz. Ebenso seit 2026-11-17 der
- *   Worker der Sammel-PDF.
+ *   Worker der Sammel-PDF und der Rechenkern der Texterkennung ohne SIMD.
+ * - Die Texterkennung für „Papierbogen einlesen" (seit 2026-12-04) liegt im
+ *   Zusatz.
  */
 
 export interface VorratEintrag {
@@ -55,7 +57,10 @@ export function istNurAufAbruf(url: string): boolean {
   // Der Worker der Sammel-PDF (pdf-sammel-worker.ts, rund 1,8 MB: pdfmake ein
   // zweites Mal) dient nur dem Ausdruck vieler Übungsbögen. Fehlt er offline,
   // setzt die App die Sammel-PDF wie zuvor im Hauptthread.
-  return /^assets\/pdf-sammel-worker-[^/]+\.js$/.test(url);
+  if (/^assets\/pdf-sammel-worker-[^/]+\.js$/.test(url)) return true;
+  // Rechenkern der Texterkennung ohne SIMD (rund 4 MB): nur für alte Geräte.
+  // Alle anderen bekommen die SIMD-Fassung mit der zweiten Stufe (istZusatz).
+  return /^assets\/tesseract-core-lstm\.wasm-[^/]+\.js$/.test(url);
 }
 
 /** Gehört die Datei (Pfad wie im Precache-Manifest) in die zweite Stufe? */
@@ -67,6 +72,10 @@ export function istZusatz(url: string): boolean {
   // Fotos und Bildschirmfotos der Seiten (nur WebP, R5-O4): Ohne sie standen
   // die Themenseiten offline mit leeren Flächen da.
   if (/^(?:bilder|screenshots)\/.+\.webp$/.test(url)) return true;
+  // Texterkennung für „Papierbogen einlesen" (Rechenkern mit SIMD, Worker,
+  // Sprachmodell; zusammen rund 6 MB): selten gebraucht, aber dann meist ohne
+  // Netz — also nicht im Kern, wohl aber im Vorrat.
+  if (/^assets\/(?:tesseract-core-simd-lstm\.wasm-|worker\.min-|scan-sprache-)[^/]+\.js$/.test(url)) return true;
   return false;
 }
 

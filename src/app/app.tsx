@@ -13,6 +13,8 @@ import type { Erfassungsbogen, OrganisationsTyp, Person } from "@bos/eeb-format/
 import { nachzueglerMerken } from "./vorlage-nachzuegler";
 import { stammLaden, type Personalstamm } from "./personalstamm";
 import { PersonalstammKarte, StammAuswahlFenster } from "./personalstamm-fenster";
+import { ScanFenster } from "./scan-fenster";
+import type { ScanImport } from "./scan-bogen";
 import {
   decodePayloadUrl,
   decodeVorlagePayloadUrl,
@@ -858,6 +860,8 @@ function AppInhalt() {
   const [vorlagen, setVorlagen] = useState<Vorlage[]>(() => vorlagenLaden());
   // Lokaler Personalstamm (personalstamm.ts): Gibt es einen, fragt „Neuen Bogen erstellen" zuerst „Wer ist dabei?".
   const [stamm, setStamm] = useState<Personalstamm | null>(() => stammLaden());
+  /** Fenster „Papierbogen einlesen" (Foto oder Scan ohne lesbaren QR-Code). */
+  const [scanOffen, setScanOffen] = useState(false);
   const [stammWahl, setStammWahl] = useState(false);
   /** Vorige Fassung nach „Vorlage aktualisieren" — für „Rückgängig" (R2-D2). */
   const [vorlageRueckweg, setVorlageRueckweg] = useState<Vorlage | null>(null);
@@ -1345,6 +1349,23 @@ function AppInhalt() {
         .filter(Boolean)
         .join(" "),
     );
+  }
+
+  /**
+   * Bogen aus „Papierbogen einlesen": wie ein Bogen aus einer Datei, also mit
+   * Rückfrage zum offenen Bogen und ohne signierten Transport. `false`: Der
+   * Mensch hat die Rückfrage verneint, das Fenster mit den Feldern bleibt offen.
+   */
+  async function uebernimmScan(erg: ScanImport): Promise<boolean> {
+    if (!(await darfBogenErsetzen({ titel: "Bogen vom Papier öffnen?", was: "den Bogen vom Papier", ok: "Bogen öffnen" }))) return false;
+    setScanOffen(false);
+    setBogen(erg.bogen);
+    setzeEmpfang(null);
+    setSchritt(UEBERSICHT);
+    setZeigeStart(false);
+    setFehler("");
+    setMeldung([...erg.quittung, eigenerBogenWartetHinweis()].filter(Boolean).join(" "));
+    return true;
   }
 
   /**
@@ -2603,6 +2624,12 @@ function AppInhalt() {
                 Aus Datei laden…
                 <input type="file" accept={`.pdf,application/pdf,.json,application/json,${WORD_DATEI_ARTEN}`} onChange={ladeDatei} className="nur-sr" />
               </label>
+              {/* Ausgefüllter Bogen auf Papier ohne lesbaren QR-Code: Foto oder Scan
+                  gegenlesen und übernehmen (scan-fenster.tsx). */}
+              <button type="button" className="mit-zusatz" onClick={() => setScanOffen(true)} aria-describedby="start-scan-zusatz">
+                Papierbogen einlesen…
+                <span className="knopf-zusatz" id="start-scan-zusatz" aria-hidden="true">Foto oder Scan, wenn der QR-Code fehlt</span>
+              </button>
               {/* Die Papier-Reserve für die eigene Einheit, bevor man sie
                   braucht: stand nur als Fußzeilen-Link unter „Projekt“, bei
                   leerem Gerät rund 6 300 px tief (Audit Runde 4, R4-A8). */}
@@ -2651,6 +2678,7 @@ function AppInhalt() {
           </section>
         )}
         {/* Helferliste der Dienststelle, einmal eingelesen (Wunsch OV Markt Schwaben, 11/2026). */}
+        <ScanFenster offen={scanOffen} onSchliessen={() => setScanOffen(false)} onUebernehmen={uebernimmScan} />
         <PersonalstammKarte stamm={stamm} onGeaendert={setStamm} />
         {stamm && (
           <StammAuswahlFenster

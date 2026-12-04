@@ -913,6 +913,34 @@
     @media (max-width: 540px) {
       .stamm-knoepfe, .stamm-fuss { flex-direction: column; align-items: stretch; }
     }
+    /* Papierbogen einlesen (scan-fenster.tsx, scan-ui.tsx): je beschriebenem Feld der Bildausschnitt vom Papier über
+       dem Eingabefeld. Breiter als der Personalstamm, damit eine Personalzeile (vier Felder) nebeneinander passt. */
+    dialog.scan-dialog { width: min(64rem, calc(100vw - min(2rem, 32px))); }
+    dialog.scan-dialog[open] { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - min(2rem, 32px)); }
+    dialog.scan-dialog > * { flex: 0 0 auto; }
+    dialog.scan-dialog > .scan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .scan > .scan-rollt { flex: 1 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    .scan-wahl { display: flex; flex-wrap: wrap; gap: 0 var(--r-4); align-items: flex-end; }
+    .scan-wahl > label.feld { flex: 1 1 14rem; min-width: 0; }
+    .scan-schrift { flex: 2 1 18rem; min-width: 0; margin: var(--r-3) 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: var(--r-1) var(--r-4); }
+    .scan-schrift > legend { padding: 0; font-size: var(--t-xs); font-weight: 600; color: var(--text-2); }
+    .scan-schrift > label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }
+    .scan-seiten { list-style: none; margin: var(--r-3) 0 0; padding: 0; }
+    .scan-seiten > li { border-top: var(--strich) solid var(--linie); padding: var(--r-2) 0; }
+    .scan-seite-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2) var(--r-3); }
+    .scan-dateiname { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); font-size: var(--t-xs); }
+    .scan-vorschau { display: block; width: 100%; height: auto; margin-top: var(--r-2); border: var(--strich) solid var(--linie); }
+    .scan-zeilen { list-style: none; margin: 0; padding: 0; }
+    .scan-zeilen > .scan-gitter { border-top: var(--strich) solid var(--linie); padding: var(--r-2) 0 var(--r-3); }
+    .scan-gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--r-2) var(--r-3); align-items: end; }
+    .scan-feld { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .scan-titel { font-size: var(--t-xs); font-weight: 600; color: var(--text-2); }
+    /* Das Papier bleibt hell, auch im dunklen Erscheinungsbild: Es ist ein Foto. */
+    .scan-ausschnitt { display: block; max-width: 100%; height: auto; background: #fff; border: var(--strich) solid var(--linie); border-radius: 2px; }
+    .scan-feld > input, .scan-feld > textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: max(16px, var(--t-s)); padding: 0.5rem 0.6rem; min-height: 2.75rem; }
+    .scan-feld > .scan-unsicher { background: var(--warn-fond); border-color: var(--warn-linie); color: var(--warn-text); }
+    .scan-marke { font-size: var(--t-xs); color: var(--warn-text); }
+    .scan > .scan-fuss { flex: 0 0 auto; margin: 0; padding-top: var(--r-2); border-top: var(--strich) solid var(--linie); }
     .fehlerseite { max-width: 40rem; margin: 0 auto; padding: var(--r-5, 1.5rem) var(--r-4, 1rem); }
     .fehlerseite h1 { font-size: var(--t-xl); margin: 0 0 var(--r-3, 0.75rem); }
     .fehlerseite details { margin-top: var(--r-4, 1rem); }

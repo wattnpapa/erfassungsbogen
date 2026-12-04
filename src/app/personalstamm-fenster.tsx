@@ -18,7 +18,7 @@ const EinlesenInhalt = lazy(() => ui().then((m) => ({ default: m.EinlesenInhalt 
 const AuswahlInhalt = lazy(() => ui().then((m) => ({ default: m.AuswahlInhalt })));
 
 /** Modales Fenster, das seinen Inhalt nur trägt, solange es offen ist — beim nächsten Öffnen beginnt er frisch. */
-function Fenster({ offen, titel, klasse, onSchliessen, children }: {
+export function Fenster({ offen, titel, klasse, onSchliessen, children }: {
   offen: boolean;
   titel: string;
   klasse: string;

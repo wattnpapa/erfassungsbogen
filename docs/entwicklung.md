@@ -66,6 +66,12 @@ so von 843 kB auf 1.258 kB; mit modulgenauen Importen sind es 839 kB.
   `scripts/bundle-budget.json`. Ist ein Zuwachs gewollt, hebt
   `npm run bundle-budget -- --setze` das Budget — im selben Commit, mit
   Begründung.
+- `npm run scan:testbilder` stellt Fotos ausgefüllter Bögen nach (Blanko,
+  Handschrift, Ausdruck; braucht `pdftoppm` und ImageMagick) und legt sie nach
+  `.cache/scan-testbilder`; `npm run scan:pruefen` misst daran „Papierbogen
+  einlesen": Blattsuche, Tabellen, beschriebene Zellen, Kopf-Zuordnung und die
+  Texterkennung. Läuft nicht im CI, sondern von Hand nach Änderungen an
+  `src/app/scan-bild.ts` oder `scan-felder.ts`.
 
 ### Was bewusst hier geblieben ist
 
