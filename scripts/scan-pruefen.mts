@@ -1,6 +1,6 @@
 /**
- * Selbstprüfung des Scan-Prototyps an den nachgestellten Fotos aus
- * testbilder.mts: findet er den Bogen, stimmen Tabellen und Zeilenzahlen, sind
+ * Selbstprüfung des Papier-Einlesens (src/app/scan-bild.ts) an den nachgestellten Fotos aus
+ * scan-testbilder.mts: findet er den Bogen, stimmen Tabellen und Zeilenzahlen, sind
  * die richtigen Zellen als beschrieben erkannt, und liest die Texterkennung
  * den maschinell ausgefüllten Bogen?
  *
@@ -8,15 +8,16 @@
  * beschriebene Zellen kräftig). Braucht convert (ImageMagick) zum Lesen und
  * Schreiben der Bilder.
  *
- * Aufruf (aus prototype/scan): npm run pruefen [-- --ohne-ocr]
+ * Aufruf: npm run scan:pruefen [-- --ohne-ocr]   (vorher npm run scan:testbilder)
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ausschnitt, bogenLesen, einzeilig, fuerTexterkennung, texterkennungFaktor, type Grau, type Tabelle } from "./bild";
+import { kopfZuordnen, seitenStruktur, type KopfFeld, type KopfZelle } from "../src/app/scan-felder";
+import { ausschnitt, bogenLesen, einzeilig, fuerTexterkennung, texterkennungFaktor, type Grau, type Tabelle } from "../src/app/scan-bild";
 
-const ordner = process.argv[2] ?? "public/testbilder";
+const ordner = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? ".cache/scan-testbilder";
 const mitOcr = !process.argv.includes("--ohne-ocr");
 const hier = dirname(fileURLToPath(import.meta.url));
 
@@ -55,7 +56,7 @@ function erwarte(bedingung: boolean, text: string): void {
 
 function lesen(name: string) {
   const datei = join(ordner, name);
-  if (!existsSync(datei)) throw new Error(`${datei} fehlt — erst „npm run testbilder"`);
+  if (!existsSync(datei)) throw new Error(`${datei} fehlt — erst „npm run scan:testbilder"`);
   const start = performance.now();
   const erg = bogenLesen(laden(datei));
   const ms = Math.round(performance.now() - start);
@@ -113,7 +114,7 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
     if (mitOcr && p) {
       const { createWorker, PSM } = await import("tesseract.js");
       const w = await createWorker("deu", 1, {
-        langPath: join(hier, "node_modules/@tesseract.js-data/deu/4.0.0_best_int"),
+        langPath: join(hier, "../node_modules/@tesseract.js-data/deu/4.0.0_best_int"),
         cachePath: join(ordner, ".tess"),
       });
       const faktor = texterkennungFaktor(erg.bild.b);
@@ -132,6 +133,21 @@ const art = (ts: Tabelle[], a: Tabelle["art"]): Tabelle | undefined => ts.find((
         for (const c of zeile) z.push(await text(c));
         gelesen.push(z);
       }
+      // Kopf: Die gedruckten Beschriftungen sagen, welche Zelle was ist (scan-felder.ts).
+      const struktur = seitenStruktur(1, erg.raster);
+      const kopfzellen: KopfZelle[] = [];
+      for (const k of struktur.kopf) kopfzellen.push(k.zelle.leer ? k : { ...k, text: await text(k.zelle) });
+      if (process.argv.includes("--kopf")) {
+        for (const k of kopfzellen) console.log(`    [${k.tabelle}] x${k.zelle.x} y${k.zelle.y} b${k.zelle.b} h${k.zelle.h} ${k.zelle.leer ? "(leer)" : JSON.stringify(k.text)}`);
+      }
+      const kopf = kopfZuordnen(kopfzellen);
+      console.log(kopf.map((f) => `    ${f.titel}: ${f.vorschlag}`).join("\n"));
+      const kopfWert = (a: KopfFeld["art"], i = 0): string => kopf.find((f) => f.art === a && f.index === i)?.vorschlag ?? "";
+      erwarte(/^Papenburg/.test(kopfWert("ebeneName")), "Kopf: Name der ersten Ebene");
+      erwarte(/19\.09\.2026/.test(kopfWert("zeitraum")), "Kopf: Einsatzzeitraum");
+      erwarte(/Hochwasser Papenburg/.test(kopfWert("ortAuftrag")), "Kopf: Einsatzort / Auftrag");
+      erwarte(kopfWert("fahrzeugTyp") === "GKW" && /^THW-\d+$/.test(kopfWert("kennzeichen")), "Kopf: erstes Fahrzeug mit Typ und Kennzeichen");
+      erwarte(/^Anh/.test(kopfWert("fahrzeugTyp", 1)) && /^THW-\d+$/.test(kopfWert("kennzeichen", 1)), "Kopf: zweites Fahrzeug mit Typ und Kennzeichen");
       await w.terminate();
       console.log(gelesen.map((z) => "    " + z.join(" | ")).join("\n"));
       const soll = [

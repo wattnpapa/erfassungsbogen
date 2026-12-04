@@ -1,19 +1,22 @@
 /**
- * Scan-Prototyp: Foto oder Scan eines Papierbogens → entzerrtes Bild →
- * Tabellen und Zellen. Reine Rechnung auf Graustufen-Feldern, ohne DOM und ohne
- * fremde Bibliothek: läuft gleich im Browser (Canvas liefert die Pixel) und in
- * Node (pruefen.mts).
+ * Papierbogen einlesen, Teil 1: Foto oder Scan → entzerrtes Bild → Tabellen
+ * und Zellen. Reine Rechnung auf Graustufen-Feldern, ohne DOM und ohne fremde
+ * Bibliothek: läuft gleich im Browser (Canvas liefert die Pixel) und in Node
+ * (Tests, scripts/scan-pruefen.mts).
  *
  * Der Ansatz kommt ohne Passermarken und ohne hinterlegte Koordinaten aus. Er
  * sucht das, was jeder Bogen mitbringt: die Tabellenlinien. Dadurch geht
  * derselbe Weg für den Blanko-Vordruck, für ausgefüllte Ausdrucke mit beliebig
  * vielen Personalzeilen und für ältere Auflagen.
  *
- *   1. blattFinden  — Linienwerk im verkleinerten Bild, dessen vier äußerste
+ *   1. blattFinden  — Tabellenzellen im verkleinerten Bild; ihre äußersten
  *                     Ecken ergeben das Viereck des Bogens.
  *   2. entzerren    — Homographie auf ein gerades Bild fester Breite.
  *   3. raster       — lange waagerechte/senkrechte Läufe = Tabellenlinien; die
  *                     weißen Flächen dazwischen sind die Zellen.
+ *
+ * Was die Zellen bedeuten, klärt scan-felder.ts; wie daraus ein Bogen wird,
+ * scan-bogen.ts. Nur nachgeladen (scan-ui.tsx), nicht im Startbündel.
  */
 
 export interface Grau {
@@ -656,4 +659,15 @@ export function bogenLesen(foto: Grau): { viereck: Viereck; bild: Grau; raster: 
   const breite = Math.round(Math.min(ENTZERRT_BREITE, Math.max(800, vorhanden)));
   const bild = entzerren(foto, viereck, breite, ENTZERRT_RAND);
   return { viereck, bild, raster: raster(bild) };
+}
+
+/** Bild um 90° im Uhrzeigersinn drehen — für Fotos, die quer oder auf dem Kopf aufgenommen wurden. */
+export function gedreht(g: Grau): Grau {
+  const d = new Uint8Array(g.d.length);
+  const b = g.h;
+  for (let y = 0; y < g.h; y++) {
+    const ziel = b - 1 - y;
+    for (let x = 0; x < g.b; x++) d[x * b + ziel] = g.d[y * g.b + x]!;
+  }
+  return { b, h: g.b, d };
 }

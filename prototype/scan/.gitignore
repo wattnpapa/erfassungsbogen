@@ -1,3 +1,0 @@
-node_modules/
-# erzeugt: Testbilder (npm run testbilder) und die Tesseract-Dateien (npm start)
-public/

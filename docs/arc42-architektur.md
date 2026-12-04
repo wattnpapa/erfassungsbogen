@@ -2,7 +2,7 @@
 
 > Diese Markdown-Datei ist die gepflegte Fassung (ursprünglich aus
 > `Arc42-Erfassungsbogen.pdf`). Sie beschreibt den Stand des Repositorys
-> `wattnpapa/erfassungsbogen` am 2026-11-27 einschließlich der vier Kern-Submodule
+> `wattnpapa/erfassungsbogen` am 2026-12-04 einschließlich der vier Kern-Submodule
 > unter `vendor/`. Der Änderungsverlauf steht in der Git-Historie dieser Datei.
 
 ---
@@ -126,7 +126,7 @@ Festlegungen im Code (CSP, Bundle-Budget, Schema-Migrationen):
 
 ### 1.4 Hinweis zu dieser Dokumentation
 
-Beschrieben sind das Hauptrepository (Stand `main`, 2026-11-27) und die vier
+Beschrieben sind das Hauptrepository (Stand `main`, 2026-12-04) und die vier
 Kern-Submodule auf ihren angehefteten Commits (`git ls-tree HEAD vendor/`):
 
 | Submodul | Repository | angehefteter Commit |
@@ -160,9 +160,10 @@ wieder.
 | Datenkompression | `pako` (Deflate) für QR-Payload, PDF-Ströme sowie Word- und Excel-Import | `package.json` |
 | PDF-Erzeugung | `pdfmake`, rein clientseitig, kein Server-Rendering | `package.json`, `src/app/pdf-dokument.ts` |
 | QR-Erzeugung/-Decodierung | `qrcode` (Erzeugung), `jsqr` und `zxing-wasm` (Decodierung/Scan, inkl. WebAssembly) | `package.json` |
+| Texterkennung für Papierbögen | `tesseract.js` mit `tesseract.js-core` (Tesseract als WebAssembly, im JavaScript eingebettet) und dem deutschen Sprachmodell `@tesseract.js-data/deu` (4.0.0_best_int); läuft im Worker auf dem Gerät, alle Teile kommen aus dem eigenen Bundle. Blattsuche, Entzerrung und Feldraster sind eigener Code ohne Bibliothek | `package.json`, `src/app/scan-bild.ts`, `src/app/scan-texterkennung.ts` |
 | Node-Version (CI) | Node 24 | `.github/workflows/ci.yml`, `release.yml` |
 | Testwerkzeuge | Vitest (Unit, zwei Projekte `logik`/`oberflaeche`), Cucumber.js + Playwright (E2E/Gherkin auf Deutsch) | `package.json`, `docs/tests.md` |
-| Browser-Sicherheit | Content-Security-Policy wird im Build injiziert (`default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `script-src` ohne `'unsafe-inline'` über `sha256`-Hashes plus `'wasm-unsafe-eval'` für den ZXing-Decoder, eng begrenztes `connect-src`/`img-src` nur für GoatCounter) | `vite.config.ts` (`contentSecurityPolicy()`) |
+| Browser-Sicherheit | Content-Security-Policy wird im Build injiziert (`default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `script-src` ohne `'unsafe-inline'` über `sha256`-Hashes plus `'wasm-unsafe-eval'` für den ZXing-Decoder und den Rechenkern der Texterkennung, eng begrenztes `connect-src`/`img-src` nur für GoatCounter) | `vite.config.ts` (`contentSecurityPolicy()`) |
 | Software-Lieferkette | SBOM (CycloneDX 1.6) aus den fünf `package-lock.json`, `npm audit` als CI-Gate, Dependabot wöchentlich für npm und GitHub-Actions | `scripts/sbom.ts`, `.github/workflows/ci.yml`, `.github/dependabot.yml` |
 | Kamera-Zugriff | Erfordert Secure Context (HTTPS/localhost) für `getUserMedia`; in Electron zusätzliche macOS-Entitlements nötig (`NSCameraUsageDescription`, Hardened-Runtime-Camera-Entitlement) | `docs/TODO.md` |
 | Sprache der Oberfläche und des Codes | Durchgängig Deutsch – Bezeichner, Kommentare, Fachbegriffe, Gherkin-Szenarien | `PRODUCT.md`, gesamter Quellcode |
@@ -170,7 +171,8 @@ wieder.
 Versionen laut `package.json`: react ^19.2.7, react-dom ^19.3.1, vite ^8.3.8,
 vite-plugin-pwa ^2.0.0, electron ^44.9.1, typescript ^7.0.2, pako ^3.0.3,
 pdfmake ^0.3.15, @noble/ed25519 ^3.2.0, jsqr ^1.4.0, zxing-wasm ^3.1.4,
-qrcode ^1.5.4, Capacitor (core, android, ios) ^8.6.0, vitest ^5.0.5. Die CI-Jobs
+qrcode ^1.5.4, tesseract.js ^6.0.1, tesseract.js-core ^6.0.0,
+@tesseract.js-data/deu ^1.0.0, Capacitor (core, android, ios) ^8.6.0, vitest ^5.0.5. Die CI-Jobs
 laufen auf `node-version: 24`.
 
 Drei Festlegungen an der Abhängigkeitsliste sind bewusst getroffen:
@@ -313,7 +315,9 @@ Hinweis (Kapitel 8.3).
 - **Zwei CI-Wächter** setzen Architekturregeln technisch durch:
   `npm run kern-kopien` (genau eine Kopie jedes Kern-Bausteins im Baum) und
   `npm run bundle-budget` (Bundle-Größe gegen `scripts/bundle-budget.json`:
-  JavaScript gesamt 8.372.315 Byte, Startbündel 598.834 Byte, 1 % Spielraum; der
+  JavaScript gesamt 16.593.873 Byte, Startbündel 606.518 Byte, 1 % Spielraum;
+  knapp 10 MB davon sind die Texterkennung für Papierbögen, die erst beim
+  Einlesen eines Fotos geladen wird; der
   Lauf bricht auch ab, wenn ein Chunk auf eine fehlende Stilvorlage verweist,
   `fehlendeStilvorlagen`).
 - **Änderungsverlauf der App:** Jede sichtbare Änderung trägt im selben Commit
@@ -375,6 +379,7 @@ flowchart LR
 | S1-Control | Nachbarsystem; QR-Code, Link, Datei im EEB-Format | Liest Bögen und konsumiert denselben Kern (ADR-003). Kein Datenfluss zurück. |
 | Papier-Erfassungsbogen der Organisation | Referenzformat (kein Datenfluss) | Das PDF folgt dem gewohnten Papierbogen, damit Ausdrucke in bestehende (nicht-digitale) Meldewege passen; beim THW im nachgemessenen Raster der Word-Vorlage `06-K_A_Erfassungsbogen.dotx` (Kapitel 5.2). |
 | THW-Word-Bogen (`06-*_Erfassungsbogen.dotx`, ausgefüllt als `.docx`) | Datei-Import | „Aus Datei laden…" liest die Word-Formularfelder und bildet sie auf den Bogen ab (`src/app/word-bogen.ts`, Feldtabelle in `docs/thw-word-vorlagen.md`); was sich nicht zuordnen lässt, steht in „Sonstiges" und in der Quittung. |
+| Foto oder Scan eines ausgefüllten Papierbogens (Vordruck von Hand oder Ausdruck ohne lesbaren QR-Code; JPEG, PNG, WebP) | Bild-Import | „Papierbogen einlesen…" findet das Blatt, richtet es gerade und zerlegt es in Felder (`src/app/scan-bild.ts`); jedes beschriebene Feld erscheint als Bildausschnitt über einem Eingabefeld. Handschrift wird abgetippt, gedruckte Schrift liest die Texterkennung vor (`src/app/scan-texterkennung.ts`). Erst die gegengelesenen Felder werden zum Bogen (`src/app/scan-bogen.ts`). Das Bild bleibt im Arbeitsspeicher. |
 | CSV- oder Excel-Liste des Personals | Datei-Import | „Personal einlesen…" liest eine Liste (CSV, `.xlsx`) in den Personalstamm des Geräts (`src/app/personalstamm-import.ts`); die App liefert dazu eine Mustervorlage. |
 | USB-Handscanner | Tastatur-Emulation | Der Scanner „tippt" den dekodierten QR-Inhalt wie eine Tastatur ein; die App erkennt die Folge am Tempo (`src/app/handscanner.ts`, im Scanner-Fenster und auf der ganzen Seite außerhalb von Textfeldern, Abschluss mit Enter/Tab oder nach kurzer Stille) und entwirrt scancode-bedingte Tastaturbelegungsfehler (`src/app/tastaturbelegung.ts`). |
 | AirDrop (Apple) / Quick Share (Android) | Betriebssystem-Nahfeldfreigabe | Reiner Transportkanal für den geteilten Link/die Datei; die App implementiert dafür nichts außer einem teilbaren Link. |
@@ -579,6 +584,7 @@ flowchart TB
   app --> vorlagen["vorlagen.ts, vorlagen-ui.tsx<br/>Eigene Vorlagen, Musterung"]
   app --> stamm["personalstamm.ts, personalstamm-fenster.tsx<br/>(lädt personalstamm-ui.tsx nach)"]
   app --> empfang["qr-scanner-web.tsx, handscanner.ts,<br/>qr-bild.ts, qr-decoder.ts,<br/>einsatz-transport.ts, word-bogen.ts"]
+  app --> scan["scan-fenster.tsx<br/>(lädt scan-ui.tsx, scan-bild.ts, scan-felder.ts,<br/>scan-bogen.ts, scan-texterkennung.ts nach)"]
   app --> persist["entwurf.ts, speicher-browser.ts,<br/>sicherung.ts, absenderkarte.ts"]
   app --> mk["meldekopf-weg.tsx, meldekopf-app.ts,<br/>meldekopf-altbestand.ts"]
   app --> nativ["nativ.ts, hilfen.ts, geraete-schluessel.ts"]
@@ -604,6 +610,7 @@ flowchart TB
 | `pdf.ts` / `pdf-helvetica.ts` / `pdf-kaestchen.ts` / `pdf-sammel-worker.ts` / `pdf-zip.ts` | Erzeugen und Ausgeben: `pdfErzeugen`, `blankoPdfErzeugen`, `sammelPdfErzeugen`, `einzelPdfsAlsZip`. pdfmake läuft nur mit Helvetica; `pdf-helvetica.ts` bildet auch „Roboto" (Schrift in den SVG der taktischen Zeichen) auf Helvetica ab. Ankreuzkästchen schreibt die Dokumentdefinition als „[X]"/„[  ]", `kaestchenZeichnen` ersetzt sie unmittelbar vor jedem `createPdf` durch gezeichnete Quadrate (ebenso in `scripts/pdf-in-node.ts`). Sammel-PDF und ZIP setzt ein Web Worker (Kapitel 6.4). Die Bausteine werden erst beim Klick per `import()` geladen. |
 | `blanko.ts` | Bogen, Zeilenzahl (4 Fahrzeug-, 25 Personal-, 6 Qualifikationszeilen, zwei Seiten) und Metadaten des Blanko-Vordrucks; Quelle für die ausgelieferte Datei und für den Knopf „Blanko-Vordruck" (Kapitel 6.4). |
 | `word-bogen.ts` / `word-bogen-fehler.ts` | Import ausgefüllter THW-Word-Bögen (`.docx`): eigener ZIP-Leser (nur „stored"/„deflate", kein ZIP64, verschlüsselt abgelehnt), entpackt nur `word/document.xml` über `inflateRawBegrenzt` (Deckel 8 MiB, Datei höchstens 25 MiB), liest die Word-Formularfelder (`w:ffData`) per `DOMParser` und bildet sie nach der Feldtabelle in `docs/thw-word-vorlagen.md` auf den `Erfassungsbogen` ab (Einheitstyp, Funktionen und Fahrzeugtypen über `@bos/vokabulare/thw`, Vorbelegungen der Vorlage gefiltert). Quittung „übernommen / unter Sonstiges / nicht übernommen"; Fehler als `WordBogenFehler`, von `datei-fehler.ts` durchgereicht. Nur nachgeladen. |
+| `scan-fenster.tsx` (Startbündel), `scan-ui.tsx` / `scan-bild.ts` / `scan-felder.ts` / `scan-bogen.ts` / `scan-texterkennung.ts` / `scan-sprache.ts` (nachgeladen), `public/scan-ocr-worker.js` | „Papierbogen einlesen": Foto oder Scan eines ausgefüllten Bogens ohne lesbaren QR-Code. `scan-bild.ts` (reine Rechnung auf Graustufen, ohne Bibliothek) sucht das Blatt über umschlossene weiße Flächen (Zellen), entzerrt es per Homographie auf höchstens 2 000 px Breite, findet Linien über Lauflängen und ordnet die Zellen zu Tabellen; die Form bestimmt die Art (ab drei gleichmäßigen Spalten Personal, zwei Spalten Qualifikationen, eine Spalte Sonstiges, sonst Kopf). `scan-felder.ts` deutet die Zellen: Tabellen nach Spaltenfolge, den Kopf (Ebenen, Zeitraum, Auftrag, Zeiten, Fahrzeuge) über die gedruckten Beschriftungen, die die Texterkennung liest. `scan-texterkennung.ts` startet Tesseract im Worker; Worker und Rechenkern sind Dateien des Bundles, das Sprachmodell steckt als Base64 in einem eigenen Chunk (`scan-sprache.ts`, erzeugt vom Vite-Baustein `scanSprache()`), weil die Desktop-App unter `file://` nichts mit `fetch` nachladen kann. Der Rahmen-Worker `public/scan-ocr-worker.js` nimmt das Sprachmodell als Bytes von der Seite entgegen, beantwortet damit Tesseracts Abruf und lehnt jeden anderen `fetch` ab. `scan-ui.tsx` zeigt je beschriebenem Feld den Bildausschnitt über einem Eingabefeld; bei Handschrift bleiben die Felder leer zum Abtippen, bei Druckschrift werden sie vorbelegt und unter 80 % Zutrauen markiert. `scan-bogen.ts` bildet die gegengelesenen Texte mit den Helfern des Word-Imports auf den `Erfassungsbogen` ab (Quittung wie dort). Nicht gelesen werden Stärkezahlen, Ansprechperson, Sofortbedarf, Ankreuzfelder und der Meldekopf-Kasten. Selbstprüfung an nachgestellten Fotos: `npm run scan:testbilder`, `npm run scan:pruefen`. |
 | `einsatz-transport.ts` / `pdf-bilder.ts` / `pdf-qr.ts` / `pdf-stroeme.ts` / `pdf-titel.ts` | Bögen aus einer PDF lesen: zuerst das eingebettete JSON (`boegenAusPdfBytes`, auch aus einer Sammel-PDF der Meldekopf-App), sonst als Rückfallebene die PDF-Bild-Objekte roh als Pixel lesen und den gedruckten QR-Code decodieren – bewusst ohne vollständigen PDF-Renderer (ADR-006). `pdf-titel.ts` erkennt Blanko und Lageblatt am Titel. |
 | `bogen-csv.ts` / `csv.ts` | Datenexport eines Bogens als CSV im Langformat mit Satzart-Spalte (`bogenCsvInhalt`); gemeinsame CSV-Formatgrundlagen (Semikolon, UTF-8-BOM, Dezimalkomma). Neue Spalten werden hinten angefügt („Uhrzeit von/bis", „Zeichenfarbe"). |
 | `entwurf.ts` / `uebergabe-stand.ts` / `fenster-abgleich.tsx` / `fenster-unterschied.ts` | Der eine Arbeitsbogen: Entwurfswiederherstellung, Rückholplatz, beschädigter Entwurf, Stand der letzten Übergabe (Weg `qr`, `pdf`, `link`, `kopiert`, `nah`, `meldekopf`) und der Abgleich zwischen zwei Fenstern desselben Geräts (Kapitel 8.2). |
@@ -779,6 +786,7 @@ war und ältere Angaben (z. B. „CC0") geprüft werden sollten.
 | Personalstamm | `personalstamm.ts`, `personalstamm-import.ts`, `personalstamm-auswahl.ts`, `personalstamm-ui.tsx` |
 | PDF drucken mit QR, Blanko-Vordruck | `pdf.ts`, `pdf-dokument.ts`, `blanko.ts`, `@bos/eeb-format/codec` |
 | QR/Foto/USB-Scanner einlesen | `qr-scanner-web.tsx`, `qr-bild.ts`, `qr-decoder.ts`, `handscanner.ts`, `tastaturbelegung.ts` |
+| Papierbogen aus Foto oder Scan einlesen | `scan-fenster.tsx`, `scan-ui.tsx`, `scan-bild.ts`, `scan-felder.ts`, `scan-bogen.ts`, `scan-texterkennung.ts`, `uebernimmScan` in `app.tsx` |
 | Datei einlesen (JSON, PDF, Word) | `ladeDatei` in `app.tsx`, `einsatz-transport.ts`, `pdf-qr.ts`, `word-bogen.ts`, `datei-fehler.ts`, `bogen-pruefung.ts` |
 | Übergabe an die Meldekopf-App, Altbestand | `schritte/uebersicht.tsx`, `meldekopf-app.ts`, `meldekopf-weg.tsx`, `meldekopf-altbestand.ts` |
 | CSV-Export | `bogen-csv.ts`, `csv.ts` |
@@ -924,6 +932,10 @@ Eigenschaften dieses Wegs:
 - **Word-Bogen:** Eine `.docx` aus den THW-Vorlagen geht denselben Weg wie eine
   Bogen-Datei ohne Signatur. Vorher liest `word-bogen.ts` die Formularfelder und
   baut den Bogen; seine Quittung steht in der Rückmeldung.
+- **Papierbogen ohne lesbaren QR-Code:** „Papierbogen einlesen…" führt über das
+  Fenster zum Gegenlesen (`scan-ui.tsx`); der daraus gebaute Bogen geht wie eine
+  Bogen-Datei ohne Signatur weiter, mit Rückfrage zum offenen Bogen und der
+  Quittung von `scan-bogen.ts` in der Rückmeldung.
 - **Foto eines QR-Codes:** `qrAlleAusBild` liest je Bild alle QR-Codes (ZXing mit
   bis zu acht Symbolen; die jsQR-Rückfallebene liest nur einen) — das Foto einer
   Bogenseite mit zwei Teilen ergibt so einen Bogen.
@@ -976,8 +988,8 @@ Neuladen" in `features/uebergabe.feature`).
 | Klasse | Inhalt | Ablage |
 | --- | --- | --- |
 | Kern | App-Shell, alle JS-Bausteine einschließlich PDF, QR-Decoder, Landesvorlagen, Zeichensammlung und Änderungsverlauf, Schrift, Bilder, Blanko-Vordruck und die von der App verlinkten Seiten (`index.html`, `anleitung.html`, `vorlage.html`, `datenschutz.html`, `impressum.html`, `404.html`) | Workbox-Precache; Bedingung für „offline bereit" |
-| Zusatzstufe (`istZusatz`) | Übungsbögen (ohne die der dritten Klasse), Themen- und Länderseiten, Fotos und Bildschirmfotos der Themenseiten (nur WebP) | Der Build schreibt die Liste nach `offline-zusatz.json`; die Startseite lädt sie nach der Aktivierung nach (`src/app/offline-vorrat.ts`), der Service Worker legt sie über Laufzeit-Routen in den Cache `eeb-zusatz` (höchstens 1500 Einträge; Übungsbögen `CacheFirst`, Seiten und Fotos `StaleWhileRevalidate`, die Liste selbst `NetworkFirst` mit 1 s Zeitgrenze) |
-| Nur auf Abruf (`istNurAufAbruf`) | Die 3 599 Übungsbögen aller THW-Ortsverbände (`assets/ov-*.json`, zusammen gut 9 MB), die 1 462 Bögen realer Wachen in Niedersachsen (`assets/wache-*.json`) und der Worker der Sammel-PDF (`assets/pdf-sammel-worker-*.js`) | Weder Kern noch Zusatzstufe. Ein Bogen kommt beim ersten Öffnen aus dem Netz und bleibt dann über eine `CacheFirst`-Route im eigenen Laufzeit-Cache `eeb-ov-beispiele` (höchstens 4000 Einträge), getrennt von `eeb-zusatz`, damit viele geöffnete OV-Bögen dort nichts verdrängen |
+| Zusatzstufe (`istZusatz`) | Übungsbögen (ohne die der dritten Klasse), Themen- und Länderseiten, Fotos und Bildschirmfotos der Themenseiten (nur WebP), dazu die Texterkennung für Papierbögen (Rechenkern mit SIMD, Worker, Sprachmodell; zusammen rund 6 MB, `CacheFirst` ohne Abgleich des `Vary`-Kopfes) | Der Build schreibt die Liste nach `offline-zusatz.json`; die Startseite lädt sie nach der Aktivierung nach (`src/app/offline-vorrat.ts`), der Service Worker legt sie über Laufzeit-Routen in den Cache `eeb-zusatz` (höchstens 1500 Einträge; Übungsbögen `CacheFirst`, Seiten und Fotos `StaleWhileRevalidate`, die Liste selbst `NetworkFirst` mit 1 s Zeitgrenze) |
+| Nur auf Abruf (`istNurAufAbruf`) | Die 3 599 Übungsbögen aller THW-Ortsverbände (`assets/ov-*.json`, zusammen gut 9 MB), die 1 462 Bögen realer Wachen in Niedersachsen (`assets/wache-*.json`) der Worker der Sammel-PDF (`assets/pdf-sammel-worker-*.js`) und der Rechenkern der Texterkennung ohne SIMD (`assets/tesseract-core-lstm.wasm-*.js`, rund 4 MB, nur für alte Geräte; er liegt nach dem ersten Abruf in `eeb-zusatz`) | Weder Kern noch Zusatzstufe. Ein Bogen kommt beim ersten Öffnen aus dem Netz und bleibt dann über eine `CacheFirst`-Route im eigenen Laufzeit-Cache `eeb-ov-beispiele` (höchstens 4000 Einträge), getrennt von `eeb-zusatz`, damit viele geöffnete OV-Bögen dort nichts verdrängen |
 
 Keine der drei Klassen spricht einen fremden Host an; alle Abrufe gehen an die
 eigene Herkunft.
@@ -1445,7 +1457,9 @@ bleiben auf diesem Gerät".
   Inline-`<script>`-Blöcke der `index.html` einzeln über beim Bauen erzeugte
   `sha256`-Hashes frei und kommt damit **ohne `'unsafe-inline'`** aus;
   `'wasm-unsafe-eval'` erlaubt zusätzlich das Kompilieren des
-  WebAssembly-Decoders ZXing aus dem eigenen Bundle. `style-src` behält
+  WebAssembly-Decoders ZXing und des Rechenkerns der Texterkennung (Tesseract)
+  aus dem eigenen Bundle. Deren Worker startet als Datei des eigenen Ursprungs,
+  nicht als `blob:`-Skript, die Richtlinie bleibt dafür unverändert. `style-src` behält
   `'unsafe-inline'`, weil React `style`-Attribute an Elementen setzt. `file:`
   deckt den Electron-Build ab. Der Link zur Meldekopf-App ist eine Navigation und
   braucht keinen Eintrag.
@@ -1454,6 +1468,9 @@ bleiben auf diesem Gerät".
   `MAX_ENTPACKT = 4 MiB` und prüft streamend — eine präparierte Datei kann den
   Speicher nicht vollaufen lassen. Der Word-Import nutzt dieselbe Funktion mit
   eigenem Deckel (8 MiB für `word/document.xml`, Datei höchstens 25 MiB).
+  Bilder für „Papierbogen einlesen" öffnet der Bilddecoder des Browsers
+  (`createImageBitmap`), Datei höchstens 40 MB; gerechnet wird mit höchstens
+  4 200 px Kantenlänge.
 - **Software-Lieferkette:** `npm run sbom` (`scripts/sbom.ts`) erzeugt eine
   CycloneDX-1.6-Stückliste aus den fünf `package-lock.json` ohne Installation
   und ohne Netz; `npm audit --omit=dev --audit-level=high` blockiert im CI,

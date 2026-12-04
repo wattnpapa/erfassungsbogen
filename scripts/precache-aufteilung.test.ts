@@ -56,6 +56,15 @@ describe("Offline-Vorrat in zwei Stufen (R3-O3)", () => {
     // Der Worker der Sammel-PDF ebenso; ohne ihn rechnet die Seite selbst.
     expect(istNurAufAbruf("assets/pdf-sammel-worker-D5EEqS8G.js")).toBe(true);
     expect(istNurAufAbruf("assets/pdf-Bb_75UQ7.js")).toBe(false);
+    // Texterkennung („Papierbogen einlesen"): SIMD-Kern, Worker und Sprachmodell
+    // in der zweiten Stufe, der Kern ohne SIMD nur auf Abruf, das Fenster im Kern.
+    expect(istZusatz("assets/tesseract-core-simd-lstm.wasm-CiDsZTsk.js")).toBe(true);
+    expect(istZusatz("assets/worker.min-B9Bty8gg.js")).toBe(true);
+    expect(istZusatz("assets/scan-sprache-kBK2Yk-s.js")).toBe(true);
+    expect(istNurAufAbruf("assets/tesseract-core-lstm.wasm-C0FQbkn0.js")).toBe(true);
+    expect(istNurAufAbruf("assets/tesseract-core-simd-lstm.wasm-CiDsZTsk.js")).toBe(false);
+    expect(istZusatz("assets/scan-ui-5OQQAlGK.js")).toBe(false);
+    expect(istZusatz("scan-ocr-worker.js")).toBe(false);
     const { kern, umfang } = vorratAufteilen([
       { url: "index.html", revision: "1", size: 10 },
       { url: "assets/ov-aachen-01-1-tz-ztr-tz-1.json", revision: null, size: 3 },

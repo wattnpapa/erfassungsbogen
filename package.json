@@ -32,6 +32,8 @@
     "quellen:bos-fahrzeuge": "node --import tsx scripts/bos-fahrzeuge-abruf.mts",
     "beispiele:bos-nds": "node --import tsx scripts/bos-fahrzeuge-nds-beispielboegen.mts",
     "blanko-pdf": "node --import tsx scripts/blanko-pdf.mts",
+    "scan:testbilder": "node --import tsx scripts/scan-testbilder.mts",
+    "scan:pruefen": "node --import tsx scripts/scan-pruefen.mts",
     "vokabular:berufe": "node --import tsx scripts/berufe-vokabular.mts",
     "vokabular:thw-funktionen": "node --import tsx scripts/thw-funktionen-vokabular.mts",
     "vokabular:excel-vba": "node --import tsx scripts/excel-vokabular-vba.mts",
@@ -142,6 +144,7 @@
     "@capacitor/share": "^8.0.3",
     "@fontsource-variable/archivo": "^5.3.0",
     "@noble/ed25519": "^3.2.0",
+    "@tesseract.js-data/deu": "^1.0.0",
     "electron-updater": "^6.8.11",
     "jsqr": "^1.4.0",
     "pako": "^3.0.3",
@@ -149,6 +152,8 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.3.1",
+    "tesseract.js": "^6.0.1",
+    "tesseract.js-core": "^6.1.2",
     "zxing-wasm": "^3.1.4"
   },
   "devDependencies": {

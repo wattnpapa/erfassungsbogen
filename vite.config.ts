@@ -41,6 +41,25 @@ function bauStempel() {
  * Nur im Build: der Dev-Server liefert public/ unverändert aus, und für die
  * Sitemap gibt es dort niemanden, der sie lesen wollte.
  */
+/**
+ * Sprachmodell der Texterkennung („Papierbogen einlesen", src/app/scan-sprache.ts)
+ * als Base64-Text in einem eigenen JavaScript-Baustein. Als Datei ließe es sich
+ * in der Desktop-App (file://) nicht nachladen, dort ist fetch gesperrt; ein
+ * dynamischer Import geht überall.
+ */
+const SCAN_SPRACHE = "virtual:scan-sprache";
+function scanSprache(): Plugin {
+  return {
+    name: "scan-sprache",
+    resolveId: (id) => (id === SCAN_SPRACHE ? `\0${SCAN_SPRACHE}` : undefined),
+    load(id) {
+      if (id !== `\0${SCAN_SPRACHE}`) return undefined;
+      const datei = fileURLToPath(new URL("./node_modules/@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz", import.meta.url));
+      return `export default ${JSON.stringify(readFileSync(datei).toString("base64"))};`;
+    },
+  };
+}
+
 function sitemap(): Plugin {
   // Die Wurzel liefert Vite; dort liegen public/ und die Git-Historie, aus der
   // das Skript die lastmod-Daten liest.
@@ -263,6 +282,7 @@ export default defineConfig({
   plugins: [
     react(),
     bauStempel(),
+    scanSprache(),
     sitemap(),
     inlineCssMinify(),
     fontCssInline(),
@@ -338,6 +358,17 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(?:ov|wache)-[^/]+\.json$/.test(url.pathname),
             handler: "CacheFirst",
             options: { cacheName: "eeb-ov-beispiele", expiration: { maxEntries: 4000 } },
+          },
+          {
+            // Texterkennung für „Papierbogen einlesen": Rechenkern, Worker und
+            // Sprachmodell (zusammen rund 6 MB) gehören zur zweiten Stufe bzw.
+            // kommen auf Abruf (precache-aufteilung.ts). Hash im Namen → aus dem Cache.
+            // ignoreVary: Der Vorrat holt die Dateien mit fetch, gebraucht werden sie
+            // als Skript (import, importScripts). Schickt der Server „Vary: Origin",
+            // fände der Cache sie sonst offline nicht wieder.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(?:tesseract-core-|worker\.min-|scan-sprache-)[^/]+\.js$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: { cacheName: "eeb-zusatz", expiration: { maxEntries: 1500 }, matchOptions: { ignoreVary: true } },
           },
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[^/]+\.json$/.test(url.pathname),

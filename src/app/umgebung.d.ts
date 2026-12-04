@@ -19,3 +19,9 @@ declare module "pdfmake/build/standard-fonts/Helvetica" {
 interface ImportMeta {
   readonly env: { readonly DEV: boolean };
 }
+
+/** Sprachmodell der Texterkennung als Base64 (vite.config.ts, scanSprache). */
+declare module "virtual:scan-sprache" {
+  const daten: string;
+  export default daten;
+}

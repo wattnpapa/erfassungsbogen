@@ -244,7 +244,7 @@ export function wordFelderLesen(xml: string): WordFeld[] {
 // ------------------------------------------------------------ Hilfen Abbildung
 
 /** Vergleichsform: klein, ohne Punkte, Leerzeichen vereinheitlicht. */
-function norm(s: string): string {
+export function norm(s: string): string {
   return s
     .toLowerCase()
     .replace(/\./g, "")
@@ -254,14 +254,14 @@ function norm(s: string): string {
 }
 
 /** Vokabular-Eintrag zu einem Text: Kurzform oder Name, nach Vereinheitlichung gleich. */
-function imVokabular(text: string, liste: VokabularEintrag[]): VokabularEintrag | undefined {
+export function imVokabular(text: string, liste: VokabularEintrag[]): VokabularEintrag | undefined {
   const t = norm(text);
   if (!t) return undefined;
   return liste.find((e) => norm(e.kurz) === t) ?? liste.find((e) => norm(e.name) === t);
 }
 
 /** Abkürzungen der Vorlage auf die Langform des Vokabulars bringen („FGr Kommunikation (A)“ → „Fachgruppe Kommunikation (A)“). */
-function einheitstypLangform(text: string): string {
+export function einheitstypLangform(text: string): string {
   return text
     .replace(/^FGr\.?\s+/i, "Fachgruppe ")
     .replace(/^ZTr\.?\s+/i, "Zugtrupp ")
@@ -284,7 +284,7 @@ const FUNKTION_AUS_VORLAGE: Record<string, { code?: number; rolle: StaerkeRolle;
 };
 
 /** Funktion aus dem festen Text vor `…_Zusatzf` („GrFü /“, „He /“). */
-function grundfunktion(davor: string): { wert?: VokabularWert; rolle?: StaerkeRolle } {
+export function grundfunktion(davor: string): { wert?: VokabularWert; rolle?: StaerkeRolle } {
   const text = davor.replace(/\/\s*$/, "").trim();
   if (!text) return {};
   // Nur der letzte Teil zählt — davor kann eine Spaltenbeschriftung stehen.
@@ -306,7 +306,11 @@ const KLASSEN: Record<string, Fahrerlaubnis> = {
  * Fahrerlaubnis aus „Kf <Klasse>“ (oder einer eindeutigen Klasse wie „CE“),
  * der Rest als Freitext.
  */
-function zusatzfunktionen(text: string): { funktionen: VokabularWert[]; fahrerlaubnis: Fahrerlaubnis } {
+export function zusatzfunktionen(
+  text: string,
+  /** Vokabular der Funktionen; leer für Organisationen ohne eigenes (dann bleibt alles Freitext). */
+  liste: VokabularEintrag[] = THW_FUNKTIONEN_ALLE,
+): { funktionen: VokabularWert[]; fahrerlaubnis: Fahrerlaubnis } {
   const funktionen: VokabularWert[] = [];
   let fahrerlaubnis = Fahrerlaubnis.NONE;
   for (const teil of text.split(/[,;+\n]|\s\/\s/).map((s) => s.trim()).filter(Boolean)) {
@@ -318,21 +322,21 @@ function zusatzfunktionen(text: string): { funktionen: VokabularWert[]; fahrerla
         continue;
       }
     }
-    const v = imVokabular(teil, THW_FUNKTIONEN_ALLE);
+    const v = imVokabular(teil, liste);
     funktionen.push(v ? { code: v.code } : { freitext: teil });
   }
   return { funktionen, fahrerlaubnis };
 }
 
 /** „Muster, Max“ → Nachname/Vorname; ohne Komma steht alles im Nachnamen (die Reihenfolge ist nicht erzwungen). */
-function nameTeilen(text: string): { nachname: string; vorname: string } {
+export function nameTeilen(text: string): { nachname: string; vorname: string } {
   const i = text.indexOf(",");
   if (i < 0) return { nachname: text.trim(), vorname: "" };
   return { nachname: text.slice(0, i).trim(), vorname: text.slice(i + 1).trim() };
 }
 
 /** Rufnummer → nur Ziffern; „+49“ wird zur führenden Null. */
-function rufnummer(text: string): string {
+export function rufnummer(text: string): string {
   const t = text.trim().replace(/^\+49/, "0").replace(/^0049/, "0");
   return t.replace(/\D/g, "");
 }
@@ -389,7 +393,7 @@ export function zeitpunktLesen(text: string, tag: number, heute: number): { zeit
 }
 
 /** „Heros Oldenburg 22/51“ → Funkrufname; unbekanntes Kennwort oder ohne Zahlen → undefined. */
-function funkrufnameLesen(text: string, ovName: string): Funkrufname | undefined {
+export function funkrufnameLesen(text: string, ovName: string): Funkrufname | undefined {
   const m = /^(\S+)\s+(.+?)\s+(\d+(?:\s*\/\s*\d+)*)$/.exec(text.trim());
   if (!m) return undefined;
   const kennwort = imVokabular(m[1]!, FUNKRUF_KENNWOERTER);

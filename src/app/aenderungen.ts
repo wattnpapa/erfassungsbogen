@@ -22,7 +22,7 @@ export interface Aenderung {
  */
 export const MONATE: Readonly<Record<string, string>> = {
   "2026-12":
-    "In der Fußzeile steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
+    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto oder Scan einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -36,6 +36,12 @@ export const MONATE: Readonly<Record<string, string>> = {
 };
 
 export const AENDERUNGEN: readonly Aenderung[] = [
+  {
+    datum: "2026-12-04",
+    punkte: [
+      "Neu auf der Startseite: „Papierbogen einlesen…“. Aus einem Foto oder Scan eines ausgefüllten Bogens ohne lesbaren QR-Code sucht die App das Blatt, richtet es gerade und zeigt jedes beschriebene Feld als Bildausschnitt über einem Eingabefeld. Handschrift tippt man daneben ab, gedruckte Schrift liest die App vor und markiert, was sie unsicher gelesen hat. Übernommen wird erst nach dem Gegenlesen. Das Foto bleibt auf dem Gerät, die Funktion arbeitet ohne Internet.",
+    ],
+  },
   {
     datum: "2026-12-03",
     punkte: [

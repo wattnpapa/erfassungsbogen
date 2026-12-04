@@ -1,5 +1,5 @@
 /**
- * Testmaterial für den Scan-Prototyp: setzt den Blanko-Vordruck und einen
+ * Testmaterial für das Einlesen von Papierbögen (src/app/scan-bild.ts): setzt den Blanko-Vordruck und einen
  * maschinell ausgefüllten Bogen OHNE QR-Code als PDF, rastert die Seiten und
  * macht daraus nachgestellte Handyfotos (schräg, perspektivisch verzerrt,
  * ungleich beleuchtet, verrauscht, auf dunklem Tisch).
@@ -7,22 +7,21 @@
  * Braucht pdftoppm (poppler) und convert (ImageMagick) — reines
  * Entwicklerwerkzeug, nichts davon gelangt in die App.
  *
- * Aufruf: node --import tsx prototype/scan/testbilder.mts <zielordner>   (aus prototype/scan: npm run testbilder)
+ * Aufruf: npm run scan:testbilder   (schreibt nach .cache/scan-testbilder/)
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pdfDokument } from "../../src/app/pdf-dokument";
-import { BLANKO_ZEILEN, leererBogen } from "../../src/app/blanko";
-import { pdfBytes } from "../../scripts/pdf-in-node";
+import { pdfDokument } from "../src/app/pdf-dokument";
+import { BLANKO_ZEILEN, leererBogen } from "../src/app/blanko";
+import { pdfBytes } from "./pdf-in-node";
 import type { Erfassungsbogen } from "@bos/eeb-format/model";
 
-const ziel = process.argv[2];
-if (!ziel) throw new Error("Zielordner fehlt");
+const ziel = process.argv[2] ?? ".cache/scan-testbilder";
 mkdirSync(ziel, { recursive: true });
 
 const BEISPIEL =
-  "../../examples/thw/ortsverbaende/lv-bremen-niedersachsen/rst-lingen/ov-papenburg/ov-papenburg-02-1-tz-b.json";
+  "examples/thw/ortsverbaende/lv-bremen-niedersachsen/rst-lingen/ov-papenburg/ov-papenburg-02-1-tz-b.json";
 
 async function pdf(name: string, bogen: Erfassungsbogen, blanko: boolean): Promise<void> {
   const dd = pdfDokument(bogen, null, blanko ? BLANKO_ZEILEN : undefined);
