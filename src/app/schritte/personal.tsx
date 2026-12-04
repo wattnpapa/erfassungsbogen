@@ -1092,11 +1092,22 @@ function PersonalSchnellTabelle(props: {
     );
   }
 
+  // Ohne Funktion wiederholte die Spalte „Stelle" nur, was „Zählt als" daneben sagt („Mannschaft"). Die Zelle
+  // bleibt dann leer, und trägt keine Person eine Funktion, entfällt die Spalte (im Stil, damit die Zellen
+  // ihre Plätze behalten). Der Platz geht an die Namen und die Pfeile.
+  const stellen = personal.map((p) => {
+    const text = platzText(p, org);
+    return text === ROLLE_LABEL[p.staerkeRolle] ? "" : text;
+  });
+  const ohneStelle = stellen.every((t) => !t);
   return (
     <TabellenScroll titel="Personal-Schnelleingabe">
       {/* Rollen ausdrücklich: auf dem Telefon legt index.html jede Zeile als
           Raster aus (R4-H2) — Browser verlieren dann die Tabellen-Semantik. */}
-      <table className="uebersicht schnell-tabelle" role="table">
+      <table
+        className={`uebersicht schnell-tabelle${ohneStelle ? " ohne-stelle" : ""}`}
+        role="table"
+      >
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader">Stelle</th>
@@ -1115,7 +1126,7 @@ function PersonalSchnellTabelle(props: {
               {/* Die Sollstelle als erste Spalte: In der Tabelle fehlte die
                   Funktion ganz, und Namen gerieten auf die falsche Stelle (R2-N8). */}
               <td className="stelle" role="cell">
-                {platzText(p, org)}
+                {stellen[i]}
               </td>
               <td role="cell">
                 {/* Name wie bei den Auswahlfeldern der Zeile: ohne ihn sagte

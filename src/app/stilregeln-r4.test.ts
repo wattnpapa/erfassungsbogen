@@ -226,7 +226,7 @@ describe("Kurz-Liste am Telefon (R4-H2, R4-N3)", () => {
 
   it("die Tabelle behält ihre Semantik über ausdrückliche Rollen", () => {
     const quelle = readFileSync(new URL("./schritte/personal.tsx", import.meta.url), "utf8");
-    expect(quelle).toMatch(/<table className="uebersicht schnell-tabelle" role="table">/);
+    expect(quelle).toMatch(/<table\s+className=\{`uebersicht schnell-tabelle[^`]*`\}\s+role="table"\s*>/);
     expect(quelle).toMatch(/<tr key=\{i\} role="row">/);
   });
 });

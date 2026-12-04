@@ -1858,3 +1858,30 @@ describe("Personenkarten sind eingeklappt", () => {
     ).toBe("weiblich · vegan · Fahrerlaubnis C · aus Meißen · Motorsäge Modul B · Elektriker · 1 Erreichbarkeit");
   });
 });
+
+/** Die Spalte „Stelle" der Kurz-Liste wiederholte ohne Funktion nur, was „Zählt als" daneben sagt. */
+describe("Kurz-Liste: Spalte „Stelle“", () => {
+  const mit = (funktionen: Erfassungsbogen["personal"][number]["funktionen"]) => ({
+    ...neuerBogen(),
+    personal: [
+      { ...neuePerson(), vorname: "Paul", nachname: "Stein", staerkeRolle: StaerkeRolle.UNTERFUEHRER, funktionen },
+      { ...neuePerson(), vorname: "Eva", nachname: "Berg" },
+    ],
+  });
+  const kurzListe = async (bogen: Erfassungsbogen) => {
+    render(<SchrittBuehne komponente={SchrittPersonal} bogen={bogen} />);
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Kurz-Liste (Tabelle)" }));
+    return document.querySelector<HTMLTableElement>("table.schnell-tabelle")!;
+  };
+
+  it("bleibt leer, wo sie nur die Rolle wiederholt, und nennt die Funktion", async () => {
+    const tabelle = await kurzListe(mit([{ freitext: "Truppführer" }]));
+    expect([...tabelle.querySelectorAll("td.stelle")].map((z) => z.textContent)).toEqual(["Truppführer", ""]);
+    expect(tabelle.classList.contains("ohne-stelle")).toBe(false);
+  });
+
+  it("entfällt, wenn keine Person eine Funktion trägt", async () => {
+    const tabelle = await kurzListe(mit([]));
+    expect(tabelle.classList.contains("ohne-stelle")).toBe(true);
+  });
+});
