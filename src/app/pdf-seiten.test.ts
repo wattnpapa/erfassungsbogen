@@ -26,8 +26,7 @@ import {
   type Erfassungsbogen,
 } from "@bos/eeb-format/model";
 import type { QrSatz } from "./hilfen";
-import { einzelPdfDokument, pdfDokument } from "./pdf-dokument";
-import { readFileSync, readdirSync } from "node:fs";
+import { pdfDokument } from "./pdf-dokument";
 import { pdfBytes, seitenZahl } from "../../scripts/pdf-in-node";
 
 /** Echtes 1×1-PNG — pdfmake skaliert es auf die QR-Breite. */
@@ -99,50 +98,17 @@ describe("Sammel-PDF: QR-Seiten ohne Überlauf (R3-A3)", () => {
   }, 20_000);
 });
 
-describe("Einzel-PDF: Platz für Stiftnachträge, wo er keine Seite kostet (R3-A6)", () => {
-  const freieZeilen = (dd: { content: unknown }) =>
-    (JSON.stringify(dd.content).match(/"text":" ","margin":\[0,2,0,2\]/g) ?? []).length / 3;
-  const beispiel = (datei: string): Erfassungsbogen =>
-    JSON.parse(readFileSync(new URL(`../../examples/thw/${datei}`, import.meta.url), "utf8")) as Erfassungsbogen;
+describe("Einzel-PDF: nur Zeilen mit Inhalt", () => {
+  const leereZellen = (dd: { content: unknown }) =>
+    (JSON.stringify(dd.content).match(/"text":" ","margin":\[0,2,0,2\]/g) ?? []).length;
 
-  it.each([3])("kleiner Bogen (%i QR-Teile): zwei freie Personalzeilen, kein leerer Fahrzeugblock, Seitenzahl gleich", async (teile) => {
-    const b = bogen(4);
-    const dd = await einzelPdfDokument(b, qrSatz(teile), pdfBytes);
-    expect(freieZeilen(dd)).toBe(2);
-    expect(JSON.stringify(dd.content)).not.toContain('"Kennzeichen:"');
-    expect(seitenZahl(await pdfBytes(dd))).toBe(seitenZahl(await pdfBytes(pdfDokument(b, qrSatz(teile)))));
+  it("druckt unter dem Personal keine freien Zeilen und ohne Zusatzqualifikation keinen Qualifikationsblock", () => {
+    const dd = pdfDokument(bogen(4), qrSatz(1));
+    expect(leereZellen(dd)).toBe(0);
+    expect(JSON.stringify(dd.content)).not.toContain("weitere interne / externe Qualifikationen");
+  });
+
+  it("kleiner Bogen mit Einzelcode: eine Seite", async () => {
+    expect(seitenZahl(await pdfBytes(pdfDokument(bogen(4), qrSatz(1))))).toBe(1);
   }, 20_000);
-
-  // Mit Einzelcode auf Seite 1 bleibt beim Raster der THWin-Vorlage unter dem Code
-  // weniger Platz als zwei Zeilen brauchen: dann eben ohne.
-  it("kleiner Bogen mit Einzelcode auf Seite 1: nichts dazu, was eine Seite kostet", async () => {
-    const b = bogen(4);
-    const dd = await einzelPdfDokument(b, qrSatz(1), pdfBytes);
-    expect(seitenZahl(await pdfBytes(dd))).toBe(1);
-    expect(seitenZahl(await pdfBytes(pdfDokument(b, qrSatz(1))))).toBe(1);
-  }, 20_000);
-
-  // Seit dem Raster der THWin-Vorlage (10 pt, Zeilenhöhen der Vorlage) steht der Code des
-  // Zugtrupps Albstadt auf Seite 2. Die Regel bleibt: freie Zeilen kosten keine Seite.
-  it("Zugtrupp Albstadt: freie Zeilen kosten keine Seite", async () => {
-    const b = beispiel("ortsverbaende/lv-baden-wuerttemberg/rst-tuebingen/ov-albstadt/ov-albstadt-01-1-tz-ztr-tz.json");
-    const dd = await einzelPdfDokument(b, qrSatz(1), pdfBytes);
-    expect(seitenZahl(await pdfBytes(dd))).toBe(seitenZahl(await pdfBytes(pdfDokument(b, qrSatz(1)))));
-  }, 20_000);
-
-  it("50 THW-Übungsbögen: freie Zeilen kosten nie eine Seite", async () => {
-    // Die ersten 50 OV-Bögen in Ordner-Reihenfolge (Baden-Württemberg, RSt Biberach ff.).
-    const alle = (readdirSync(new URL("../../examples/thw/ortsverbaende/", import.meta.url), { recursive: true }) as string[])
-      .filter((d) => d.endsWith(".json"))
-      .sort()
-      .slice(0, 50)
-      .map((d) => `ortsverbaende/${d}`);
-    expect(alle).toHaveLength(50);
-    for (const datei of alle) {
-      const b = beispiel(datei);
-      const ohne = seitenZahl(await pdfBytes(pdfDokument(b, qrSatz(1))));
-      const mit = seitenZahl(await pdfBytes(await einzelPdfDokument(b, qrSatz(1), pdfBytes)));
-      expect(mit, datei).toBe(ohne);
-    }
-  }, 120_000);
 });

@@ -1,12 +1,11 @@
 /**
  * Mehrere Bögen als ZIP mit je einer eigenen PDF (Übungsbögen). Jede PDF
- * entsteht wie das Einzel-PDF des Bogens, mit Probesatz für den Platz der
- * Stiftnachträge. Ohne pdfmake-Import: `setzen` kommt vom Aufrufer, damit
+ * entsteht wie das Einzel-PDF des Bogens. Ohne pdfmake-Import: `setzen` kommt vom Aufrufer, damit
  * Worker (nur Helvetica) und Hauptthread dieselbe Rechnung teilen.
  */
 
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
-import { einzelPdfDokument, type SammelEinzelBogen } from "./pdf-dokument";
+import { pdfDokument, type SammelEinzelBogen } from "./pdf-dokument";
 import { zipSchreiben, eindeutigeNamen } from "./zip-schreiben";
 
 export async function einzelPdfsZippen(
@@ -24,8 +23,7 @@ export async function einzelPdfsZippen(
   const dateien: [string, Uint8Array][] = [];
   for (const [i, { bogen, qr }] of boegen.entries()) {
     if (abgebrochen()) return null;
-    const dd = await einzelPdfDokument(bogen, qr, setzen);
-    dateien.push([dateinamen[i]!, await setzen(dd)]);
+    dateien.push([dateinamen[i]!, await setzen(pdfDokument(bogen, qr))]);
     fortschritt(i + 1, boegen.length);
     await atemholen();
   }

@@ -23,7 +23,7 @@ import {
 } from "@bos/eeb-format/model";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { QrSatz } from "./hilfen";
-import { boegenSammelDokument, bogenAufSeite, einzelPdfDokument } from "./pdf-dokument";
+import { boegenSammelDokument, bogenAufSeite, pdfDokument } from "./pdf-dokument";
 import { pdfBytes, seitenZahl } from "../../scripts/pdf-in-node";
 import { einzelPdfsZippen } from "./pdf-zip";
 
@@ -99,7 +99,7 @@ describe("Sammel-PDF der Übungsbögen", () => {
 
   it("hat so viele Seiten wie die Einzel-PDFs zusammen, jeder Bogen beginnt auf einer neuen", async () => {
     let einzeln = 0;
-    for (const { bogen: b, qr } of boegen) einzeln += seitenZahl(await pdfBytes(await einzelPdfDokument(b, qr, pdfBytes)));
+    for (const { bogen: b, qr } of boegen) einzeln += seitenZahl(await pdfBytes(pdfDokument(b, qr)));
     const dd = await boegenSammelDokument(boegen, pdfBytes, "Übungsbögen Test (3 Bögen)");
     expect(dd).not.toBeNull();
     const gesamt = seitenZahl(await pdfBytes(dd!));
@@ -155,7 +155,7 @@ describe("Übungsbögen als ZIP mit einer PDF je Bogen", () => {
     // Zwei vollständige PDFs, die zweite mit mehr Seiten (30 Personen).
     expect((text.match(/%PDF-/g) ?? []).length).toBe(2);
     expect((text.match(/%%EOF/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    const einzeln = await Promise.all(boegen.map(async ({ bogen: b, qr }) => seitenZahl(await pdfBytes(await einzelPdfDokument(b, qr, pdfBytes)))));
+    const einzeln = await Promise.all(boegen.map(async ({ bogen: b, qr }) => seitenZahl(await pdfBytes(pdfDokument(b, qr)))));
     expect(seitenZahl(zip!)).toBe(einzeln[0]! + einzeln[1]!);
   }, 60000);
 
