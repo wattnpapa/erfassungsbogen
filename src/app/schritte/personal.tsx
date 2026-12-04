@@ -585,6 +585,9 @@ function SortierKnoepfe(props: {
           des eben gedrückten Knopfs tat etwas anderes. Ohne diesen Weg braucht
           die zwölfte Person elf Klicks nach oben — und genau die zuletzt
           angelegte Vertretung gehört dorthin. */}
+      {/* Nur in den Details der Karte: In der Kurz-Liste machte der dritte Knopf die Zeile so breit,
+          dass die Pfeile untereinander standen (170 px je Person) oder das ✕ hinter dem Rand lag. */}
+      {gruppe === "karte" && (
       <button
         type="button"
         disabled={index === 0}
@@ -598,6 +601,7 @@ function SortierKnoepfe(props: {
       >
         ⇑
       </button>
+      )}
     </span>
   );
 }
@@ -2271,9 +2275,10 @@ export function SchrittPersonal({
           auf dem Telefon nicht gibt (R5-N8). */}
       {!nurStaerke && bogen.personal.length >= 2 && (
         <p className="hinweis ansprech-regel">
-          Die erste Person ist die Ansprechperson (erreichbar für Rückfragen).
-          „⇑“ setzt eine Person ganz nach oben — und damit an diese Stelle.
-          {!schnell && " Die Pfeile stehen in den Details jeder Person."}
+          Die erste Person ist die Ansprechperson (erreichbar für Rückfragen).{" "}
+          {schnell
+            ? "„▲“ rückt eine Person einen Platz nach oben; mit einem Griff an die erste Stelle setzt sie „⇑“ in der Ansicht „Alle Angaben (Karten)“, in den Details der Person."
+            : "„⇑“ setzt eine Person ganz nach oben — und damit an diese Stelle. Die Pfeile stehen in den Details jeder Person."}
         </p>
       )}
       {quittung}

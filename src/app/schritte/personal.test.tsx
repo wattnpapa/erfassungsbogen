@@ -1081,22 +1081,21 @@ describe("Personal umsortieren", () => {
     expect(screen.getAllByText("Erreichbar für Rückfragen")).toHaveLength(1);
   });
 
-  // Audit Runde 5, R5-G4: „⇑“ stand in der ersten Zeile nicht da, und „▼“ lag an seiner Stelle.
-  it("lässt „▲“, „▼“ und „⇑“ in jeder Zeile an derselben Stelle: in der ersten ist „⇑“ gesperrt statt weggelassen (R5-G4)", async () => {
+  // Audit Runde 5, R5-G4: Die Pfeile stehen in jeder Zeile an derselben Stelle. „⇑“ gibt es in der Kurz-Liste
+  // nicht mehr (die Zeile wurde damit zu breit); in den Details der Karte ist es in der ersten gesperrt statt weggelassen.
+  it("lässt „▲“ und „▼“ in jeder Zeile der Kurz-Liste an derselben Stelle, „⇑“ steht nur in den Details der Karte (R5-G4)", async () => {
     const nutzer = userEvent.setup();
     render(<SchrittBuehne komponente={SchrittPersonal} bogen={drei()} />);
+    await detailsAuf(nutzer);
+    expect((screen.getByRole("button", { name: "Person 1 an die erste Stelle" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Person 3 an die erste Stelle" }) as HTMLButtonElement).disabled).toBe(false);
     await nutzer.click(screen.getByLabelText("Kurz-Liste (Tabelle)"));
     const reihe = (i: number) => within(screen.getByRole("table")).getAllByRole("row")[i + 1]!;
     const namen = (i: number) => within(reihe(i)).getAllByRole("button").map((b) => b.getAttribute("aria-label")!.replace(/^Person \d+ /, ""));
-    expect(namen(0).slice(0, 3)).toEqual(["nach oben", "nach unten", "an die erste Stelle"]);
-    expect(namen(1).slice(0, 3)).toEqual(["nach oben", "nach unten", "an die erste Stelle"]);
-    expect(namen(2).slice(0, 3)).toEqual(["nach oben", "nach unten", "an die erste Stelle"]);
-    expect((within(reihe(0)).getByRole("button", { name: "Person 1 an die erste Stelle" }) as HTMLButtonElement).disabled).toBe(true);
+    for (const i of [0, 1, 2]) expect(namen(i).slice(0, 2)).toEqual(["nach oben", "nach unten"]);
+    expect(screen.queryByRole("button", { name: /an die erste Stelle/ })).toBeNull();
     expect((within(reihe(0)).getByRole("button", { name: "Person 1 nach oben" }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(reihe(2)).getByRole("button", { name: "Person 3 nach unten" }) as HTMLButtonElement).disabled).toBe(true);
-    // Ein gesperrtes „⇑“ tut nichts.
-    await nutzer.click(within(reihe(0)).getByRole("button", { name: "Person 1 an die erste Stelle" }));
-    expect((within(screen.getByRole("table")).getAllByRole("textbox", { name: /Vorname|Nachname/ }) as HTMLInputElement[]).map((f) => f.value).slice(0, 2)).toEqual(["Anna", "Albers"]);
   });
 
   // Audit Runde 5, R5-M5: Die Felder einer neuen Person zeigten keine Bezeichnung.

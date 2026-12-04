@@ -5794,29 +5794,36 @@
     /* Trägt keine Person eine Funktion, entfällt die Spalte „Stelle" (personal.tsx setzt die Klasse):
        Sie wiederholte nur „Zählt als". Ausgeblendet statt weggelassen, damit die Zellen ihre Plätze behalten. */
     table.uebersicht.schnell-tabelle.ohne-stelle th:first-child, table.uebersicht.schnell-tabelle.ohne-stelle td.stelle { display: none; }
-    /* Kurz-Liste als Tabelle (breiter Rahmen): Die drei Pfeile stehen nebeneinander. Mit Umbruch
-       gab die Spalte auf eine Knopfbreite nach, die Pfeile standen untereinander, und jede Zeile
-       war 170 px hoch statt einer Feldhöhe. Die Auswahl „Geschlecht" (M/W/D) kommt mit weniger
-       Breite aus als ein Namensfeld; was sie abgibt, bekommt „Zählt als".
-       Die Grenzen sind die gemessene Mindestbreite der Tabelle mit drei Pfeilen nebeneinander —
-       darunter läge das ✕ hinter dem Rand: 54.3rem mit der Spalte „Stelle", 50rem ohne sie, im
-       Feld-Modus mit seinen größeren Zielen 52.1rem ohne sie. Mit „Stelle" passt der Feld-Modus
-       in keinen Rahmen (56.8rem bei höchstens 55.8rem) und behält den Umbruch. */
-    @container (min-width: 55.5rem) {
+    /* Kurz-Liste als Tabelle (breiter Rahmen): Die Pfeile stehen nebeneinander. Mit Umbruch gab
+       die Spalte auf eine Knopfbreite nach, die Pfeile standen untereinander, und jede Zeile war
+       170 px hoch statt einer Feldhöhe. Die Auswahl „Geschlecht" (M/W/D) kommt mit weniger Breite
+       aus als ein Namensfeld; was sie abgibt, bekommt „Zählt als".
+       Die Grenzen liegen knapp über der gemessenen Mindestbreite der Tabelle mit „▲ ▼" nebeneinander —
+       darunter läge das ✕ hinter dem Rand: 50.8rem mit der Spalte „Stelle", 46.5rem ohne sie; im
+       Feld-Modus mit seinen größeren Zielen 52.35rem mit und 48.4rem ohne sie. Mit „Stelle" bekommt
+       „Zählt als" dort 6rem statt 6.75rem, damit die Zeile auf dem Tablet quer (52.9rem) passt. */
+    @container (min-width: 51.25rem) {
       html:not(.feld-modus) table.uebersicht.schnell-tabelle .sortieren { flex-wrap: nowrap; max-width: none; gap: 12px; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle td { vertical-align: middle; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(5) select { min-width: 4rem; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle th:nth-child(5), html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(5) { width: 1%; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle td:nth-child(4) select { min-width: 6.75rem; }
     }
-    @container (min-width: 50.5rem) {
+    @container (min-width: 47rem) {
       html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle .sortieren { flex-wrap: nowrap; max-width: none; gap: 12px; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle td { vertical-align: middle; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle td:nth-child(5) select { min-width: 4rem; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle th:nth-child(5), html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle td:nth-child(5) { width: 1%; }
       html:not(.feld-modus) table.uebersicht.schnell-tabelle.ohne-stelle td:nth-child(4) select { min-width: 6.75rem; }
     }
-    @container (min-width: 52.5rem) {
+    @container (min-width: 52.6rem) {
+      html.feld-modus table.uebersicht.schnell-tabelle .sortieren { flex-wrap: nowrap; max-width: none; gap: 12px; }
+      html.feld-modus table.uebersicht.schnell-tabelle td { vertical-align: middle; }
+      html.feld-modus table.uebersicht.schnell-tabelle td:nth-child(5) select { min-width: 4rem; }
+      html.feld-modus table.uebersicht.schnell-tabelle th:nth-child(5), html.feld-modus table.uebersicht.schnell-tabelle td:nth-child(5) { width: 1%; }
+      html.feld-modus table.uebersicht.schnell-tabelle td:nth-child(4) select { min-width: 6rem; }
+    }
+    @container (min-width: 49rem) {
       html.feld-modus table.uebersicht.schnell-tabelle.ohne-stelle .sortieren { flex-wrap: nowrap; max-width: none; gap: 12px; }
       html.feld-modus table.uebersicht.schnell-tabelle.ohne-stelle td { vertical-align: middle; }
       html.feld-modus table.uebersicht.schnell-tabelle.ohne-stelle td:nth-child(5) select { min-width: 4rem; }
