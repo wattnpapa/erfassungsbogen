@@ -486,12 +486,9 @@ describe("einsatzLageblattDokument()", () => {
     expect(svgs(1)).toBe(1); // ein einzelner Block behält sein Zeichen
   });
 
-  it("Blanko-Vordruck trägt das Kästchen „Übung“, aber keine Zeilen für Vermerke des Meldekopfs", () => {
+  it("Blanko-Vordruck trägt oben keinen Kasten: keine Vermerke des Meldekopfs, kein Kästchen „Übung“", () => {
     const blanko = texte(pdfDokument(basisBogen(), null, { fahrzeuge: 1, personal: 1, qualifikationen: 1 }).content).join("\n");
-    expect(blanko).toMatch(/\[ {2}\] ÜBUNG/);
-    expect(blanko).not.toMatch(/Meldekopf:|eingegangen am|abgerückt am|ins Gerät übertragen|Zug \/ Verband:|Nr\. _/);
-    // Ein ausgefüllter Bogen trägt den Kasten nicht.
-    expect(texte(pdfDokument(basisBogen(), QR).content).join("\n")).not.toContain("ÜBUNG (kein Einsatz)");
+    expect(blanko).not.toMatch(/Meldekopf:|eingegangen am|abgerückt am|ins Gerät übertragen|Zug \/ Verband:|Nr\. _|ÜBUNG \(kein Einsatz\)|Beiblatt/);
   });
 
   it("Personalzeilen brechen nicht über die Seite — auf dem Vordruck keine 3-mm-Zeile (R4-A8)", () => {

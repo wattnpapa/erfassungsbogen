@@ -1307,40 +1307,6 @@ function qrBlock(
 }
 
 /**
- * Kasten oben auf dem Vordruck: das Kästchen „Übung“ (ein handschriftlicher
- * Übungsbogen wird sonst in einer echten Lage mitgezählt, R4-A4) und der
- * Hinweis zum Beiblatt. Zeilen für Vermerke des Meldekopfs trägt er nicht.
- */
-function blankoHinweise(z: BlankoZeilen): Content {
-  return {
-    table: {
-      widths: ["*"],
-      body: [
-        [
-          {
-            stack: [
-              { text: `${kasten(false)} ÜBUNG (kein Einsatz)` },
-              // Beiblatt (R5-A6): Der Vordruck fasst 4 Fahrzeuge und 6 Qualifikationen. Mehr gehört
-              // auf einen zweiten Vordruck mit gleicher Einheit, nicht an den Rand.
-              {
-                text: `Reicht der Platz nicht (mehr als ${z.personal} Personen, ${z.fahrzeuge} Fahrzeuge oder ${z.qualifikationen} Qualifikationen): weiteren Vordruck als Beiblatt nehmen und dort die Einheit eintragen.`,
-                bold: false,
-                fontSize: 7.5,
-                lineHeight: 1.25,
-                margin: [0, 5, 0, 0],
-              },
-            ],
-            bold: true,
-            margin: [0, 3, 0, 3],
-          },
-        ],
-      ],
-    },
-    margin: [0, 0, 0, 6],
-  };
-}
-
-/**
  * Zeilenzahlen des Blanko-Vordrucks (leerer Bogen zum Ausfüllen mit der Hand).
  * Die Anzahl ist bewusst nicht fest verdrahtet: wie viele Fahrzeug- und
  * Personalzeilen sinnvoll sind, hängt am Papierformat und nicht am Layoutcode.
@@ -1932,8 +1898,6 @@ export function pdfDokument(
       // Störer VOR dem Kopf: das Wasserzeichen allein kann beim Kopieren oder
       // blassen Druck untergehen, die Textzeile nicht.
       ...(b.uebung ? [uebungsStoerer()] : []),
-      // ---- Kasten „Übung“ und Beiblatt (nur Vordruck) ----
-      ...(blanko ? [blankoHinweise(blanko)] : []),
       // ---- Kopf ----
       titelZeile(),
       {
