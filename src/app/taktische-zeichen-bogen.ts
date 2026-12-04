@@ -16,6 +16,7 @@ import {
   type Zeichenfarbe as Zeichenfarbvariante,
   type Zeichenorganisation,
 } from "@bos/taktische-zeichen/zeichen";
+import { TZ_SYMBOLE } from "@bos/taktische-zeichen/symbole";
 
 /**
  * Bogen-Organisation → Zeichenbereich der Sammlung. Mehrere Organisationen
@@ -57,6 +58,17 @@ export function fahrzeugSymbolSvg(f: Fahrzeug, org: OrganisationsTyp): string {
     thwCode: org === OrganisationsTyp.THW ? f.typ?.code : undefined,
     farbe: f.zeichenfarbe != null ? ZEICHENFARBE[f.zeichenfarbe] : undefined,
   });
+}
+
+/**
+ * Grundzeichen „Fahrzeug“ (DV 102) ohne Räder, Kufen oder Deichsel — für den
+ * Blanko-Vordruck. Wer den Bogen von Hand ausfüllt, zeichnet selbst dazu, was
+ * das Fahrzeug ist: zwei Räder für das Kraftfahrzeug, eines mit Deichsel für
+ * den Anhänger (Rückmeldung OV Saarwellingen, 12/2026). Das fertige Zeichen
+ * „Kraftfahrzeug“ ließ dafür keinen Platz.
+ */
+export function fahrzeugGrundzeichenSvg(): string {
+  return TZ_SYMBOLE["Fahrzeuge/Fahrzeug"] ?? "";
 }
 
 /**

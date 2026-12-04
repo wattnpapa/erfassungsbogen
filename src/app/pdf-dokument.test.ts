@@ -476,6 +476,16 @@ describe("einsatzLageblattDokument()", () => {
     expect(voll).toContain("Stärke:\nF / UF / M // Ges.");
   });
 
+  it("Blanko-Vordruck zeigt das Grundzeichen Fahrzeug ohne Räder, der letzte Block bleibt frei (OV Saarwellingen)", () => {
+    const svgs = (zeilen: number) =>
+      JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: zeilen, personal: 1, qualifikationen: 1 }).content)
+        .split('"svg":').length - 1;
+    const doc = JSON.stringify(pdfDokument(basisBogen(), null, { fahrzeuge: 4, personal: 1, qualifikationen: 1 }).content);
+    expect(svgs(4)).toBe(3); // drei Grundzeichen, das vierte Feld ist leer
+    expect(doc).not.toContain("<ellipse"); // keine Räder vorgedruckt
+    expect(svgs(1)).toBe(1); // ein einzelner Block behält sein Zeichen
+  });
+
   it("Blanko-Vordruck trägt den Meldekopf-Kasten mit „ins Gerät übertragen“ und dem Kästchen „Übung“ (R4-A4)", () => {
     const blanko = texte(pdfDokument(basisBogen(), null, { fahrzeuge: 1, personal: 1, qualifikationen: 1 }).content).join("\n");
     expect(blanko).toContain("Meldekopf:");

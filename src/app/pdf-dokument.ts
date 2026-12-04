@@ -52,7 +52,7 @@ import { betriebsstoffText } from "./auswertung";
 import { type AngabenSeit } from "./angaben-alter";
 import { ANONYM_PERSONAL_SATZ, codeGueltigBisText } from "./anonym-hinweis";
 import { anfuehrung } from "./typografie";
-import { fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
+import { fahrzeugGrundzeichenSvg, fahrzeugSymbolSvg } from "./taktische-zeichen-bogen";
 import { sitzplaetzeRichtwert } from "@bos/vokabulare/sitzplaetze";
 import { orgFarbePapier } from "./org-farben";
 import { THW_LOGO_BREITE, THW_LOGO_HOEHE, THW_LOGO_JPEG } from "./pdf-logo-thw";
@@ -1584,7 +1584,9 @@ export function pdfDokument(
   ]);
 
 
-  const fahrzeugBlock = (f: Fahrzeug, leer = !!blanko): Content => {
+  // `zeichen`: nur im Vordruck gesetzt. "grund" druckt das Grundzeichen ohne
+  // Räder zum Ergänzen von Hand, "ohne" lässt das Feld ganz frei.
+  const fahrzeugBlock = (f: Fahrzeug, leer = !!blanko, zeichen?: "grund" | "ohne"): Content => {
     const stan =
       leer || f.stanKonform != null
         ? `Ausstattung nach StAN: ja ${kasten(!leer && f.stanKonform === true)} / nein ${kasten(!leer && f.stanKonform === false)}\n`
@@ -1606,20 +1608,22 @@ export function pdfDokument(
         heights: [hoch(ZEILE_HOCH), hoch(ZEILE_FAHRZEUG_UNTEN)],
         body: [
           [
-            {
-              // Taktisches Zeichen (DV 102), zeilenübergreifend links und wie in
-              // der Vorlage mittig im 85 pt hohen Block.
-              svg: fahrzeugSymbolSvg(f, org),
-              width: 50,
-              rowSpan: 2,
-              alignment: "center",
-              margin: (dicht ? [2, 6, 2, 6] : [2, 20, 2, 6]) as [
-                number,
-                number,
-                number,
-                number,
-              ],
-            },
+            zeichen === "ohne"
+              ? { text: "", rowSpan: 2 }
+              : {
+                  // Taktisches Zeichen (DV 102), zeilenübergreifend links und wie in
+                  // der Vorlage mittig im 85 pt hohen Block.
+                  svg: zeichen === "grund" ? fahrzeugGrundzeichenSvg() : fahrzeugSymbolSvg(f, org),
+                  width: 50,
+                  rowSpan: 2,
+                  alignment: "center",
+                  margin: (dicht ? [2, 6, 2, 6] : [2, 20, 2, 6]) as [
+                    number,
+                    number,
+                    number,
+                    number,
+                  ],
+                },
             // Im Vordruck stehen hier die Feldnamen — sonst wäre die Zeile eine
             // beschriftungslose Leerzeile, in der niemand weiß, was hingehört.
             feld(
@@ -1676,8 +1680,15 @@ export function pdfDokument(
     };
   };
   const fahrzeuge: Content[] = blanko
-    ? Array.from({ length: blanko.fahrzeuge }, () =>
-        fahrzeugBlock(BLANKO_FAHRZEUG),
+    ? // Grundzeichen ohne Räder, damit man Kraftfahrzeug oder Anhänger selbst
+      // einzeichnet; der letzte Block bleibt ganz frei, etwa für ein Boot, das
+      // ein anderes Grundzeichen hat. Ein einzelner Block behält sein Zeichen.
+      Array.from({ length: blanko.fahrzeuge }, (_, i) =>
+        fahrzeugBlock(
+          BLANKO_FAHRZEUG,
+          true,
+          i > 0 && i === blanko.fahrzeuge - 1 ? "ohne" : "grund",
+        ),
       )
     : b.fahrzeuge.map((f) => fahrzeugBlock(f));
 
