@@ -105,12 +105,12 @@ describe("Sammel-PDF der Übungsbögen", () => {
     const gesamt = seitenZahl(await pdfBytes(dd!));
     expect(gesamt).toBe(einzeln);
 
-    // Kopfzeile: Blatt 1 jedes Bogens trägt den Platz für den Meldekopf, die
-    // Folgeblätter Einheit und „Blatt n von m dieses Bogens".
-    const erste = zeilenText(dd!, "header", 1, gesamt);
-    expect(erste).toContain("Meldekopf:");
+    // Kopfzeile: Blatt 1 jedes Bogens bleibt im Rand leer, die Folgeblätter
+    // tragen Einheit und „Blatt n von m dieses Bogens".
     const seiten = Array.from({ length: gesamt }, (_, i) => zeilenText(dd!, "header", i + 1, gesamt));
-    expect(seiten.filter((t) => t.includes("Meldekopf:"))).toHaveLength(3);
+    expect(seiten[0]).toBe('{"text":""}');
+    expect(seiten.filter((t) => t === '{"text":""}')).toHaveLength(3);
+    expect(seiten.some((t) => /Meldekopf|übertragen|eingegangen/.test(t))).toBe(false);
     const albstadt = seiten.filter((t) => t.includes("Albstadt"));
     expect(albstadt.length).toBeGreaterThan(0);
     expect(albstadt[0]).toContain("Blatt 2 von");
