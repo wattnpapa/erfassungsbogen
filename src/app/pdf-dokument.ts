@@ -1003,7 +1003,7 @@ function vermerkKasten(
  * Kopfzeile jeder Bogenseite, im oberen Seitenrand (R5-A2, R5-A3). Der Rand
  * liegt ohnehin leer; die Zeile kostet dem Satz keine Höhe und damit keine
  * Seite. Seite 1 bleibt im Rand leer, sie trägt die Einheit ohnehin im Kopf des
- * Bogens. Auf jeder Folgeseite stehen Einheit und Blattzahl: Eine verrutschte
+ * Bogens. Auf jeder Folgeseite steht die Einheit: Eine verrutschte
  * Seite 2 war sonst eine Namensliste ohne Absender.
  */
 // 16 pt = 5,6 mm vom Papierrand: Viele Drucker lassen oben 3 bis 5 mm unbedruckt (R6-A2; vorher 6 pt = 2 mm).
@@ -1037,12 +1037,12 @@ function kopfName(name: string): string {
 }
 
 /**
- * Kopfzeile einer Bogenseite: leer auf Blatt 1, ab Blatt 2 Einheit und
- * Blattzahl. `blatt`/`von`: Seite dieses Bogens.
+ * Kopfzeile einer Bogenseite: leer auf Blatt 1, ab Blatt 2 die Einheit.
+ * `blatt`: Seite dieses Bogens.
  */
-function bogenKopfzeile(einheit: string, blatt: number, von: number): Content {
+function bogenKopfzeile(einheit: string, blatt: number): Content {
   if (blatt === 1) return { text: "" };
-  return randZeile(`${kopfName(einheit)}  ·  Blatt ${blatt} von ${von} dieses Bogens`);
+  return randZeile(kopfName(einheit));
 }
 
 
@@ -1831,7 +1831,7 @@ export function pdfDokument(
     ...(blanko
       ? {}
       : { files: { [EEB_JSON_DATEINAME]: bogenAlsEingebetteteDatei(b) } }),
-    // Kopfzeile im Seitenrand: Seite 1 leer, jede Folgeseite Einheit und Blattzahl
+    // Kopfzeile im Seitenrand: Seite 1 leer, jede Folgeseite die Einheit
     // (R5-A3). Die Sammel-PDF nimmt nur den Inhalt
     // dieses Dokuments und setzt ihre eigene Kopfzeile mit der Nr. des Meldekopfs.
     header: blanko
@@ -1839,12 +1839,7 @@ export function pdfDokument(
           seite > 1
             ? randZeile("Einheit: ______________________________")
             : { text: "" }
-      : (seite, gesamt) =>
-          bogenKopfzeile(
-            einheitAnzeigename(b.einheit),
-            seite,
-            gesamt,
-          ),
+      : (seite) => bogenKopfzeile(einheitAnzeigename(b.einheit), seite),
     footer: (seite, gesamt) => ({
       columns: [
         {
@@ -2025,8 +2020,8 @@ export function bogenAufSeite(start: readonly number[], seite: number): number {
 /**
  * Mehrere Einzel-PDFs in einer Datei (Übungsbögen: markierte Bögen als eine
  * Sammel-PDF). Jeder Bogen beginnt auf einer neuen Seite und sieht aus wie sein
- * Einzel-PDF: dieselbe Kopfzeile mit
- * „Blatt n von m dieses Bogens" auf den Folgeblättern, sein eigener QR-Code und sein eigener Stand in der Fußzeile.
+ * Einzel-PDF: dieselbe Kopfzeile mit der Einheit auf den Folgeblättern,
+ * sein eigener QR-Code und sein eigener Stand in der Fußzeile.
  * Nur die Seitenzahl rechts unten zählt durch die ganze Datei, damit ein
  * gedruckter Stapel sortiert bleibt.
  *
@@ -2098,11 +2093,9 @@ export async function boegenSammelDokument(
     info: { title: titel },
     ...(hintergrund ? { background: hintergrund } : {}),
     files,
-    header: (seite, gesamt) => {
+    header: (seite) => {
       const i = bogenAufSeite(start, seite);
-      const erste = start[i]!;
-      const letzte = (start[i + 1] ?? gesamt + 1) - 1;
-      return bogenKopfzeile(einheitAnzeigename(boegen[i]!.bogen.einheit), seite - erste + 1, letzte - erste + 1);
+      return bogenKopfzeile(einheitAnzeigename(boegen[i]!.bogen.einheit), seite - start[i]! + 1);
     },
     footer: (seite, gesamt) => {
       const b = bogenVon(seite);
