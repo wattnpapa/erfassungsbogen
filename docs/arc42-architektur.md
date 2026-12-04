@@ -1079,7 +1079,7 @@ den `fusszeile.tsx` beim ersten Öffnen lädt.
   lassen sich markieren und als eine Datei ausgeben. „Sammel-PDF"
   (`sammelPdfErzeugen` in `pdf.ts`, `boegenSammelDokument` in `pdf-dokument.ts`)
   reiht die Einzel-PDFs der markierten Bögen aneinander, jeder mit eigenem
-  QR-Satz, eigener Kopfzeile (Blatt n von m dieses Bogens), eigenem Stand in der
+  QR-Satz, eigener Kopfzeile (Einheit ab dem zweiten Blatt), eigenem Stand in der
   Fußzeile und eigener eingebetteter JSON-Datei (`erfassungsbogen-01.json` …);
   nur die Seitenzahl läuft durch. Dateiname
   `uebung-beispiele-<Ordner>-<n>-boegen.pdf`. Das ist nicht die Sammel-PDF eines
