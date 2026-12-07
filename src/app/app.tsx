@@ -11,7 +11,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ChangeEven
 import { START_ABSCHNITTE, type Teil } from "./start-inhalt";
 import type { Erfassungsbogen, OrganisationsTyp, Person } from "@bos/eeb-format/model";
 import { nachzueglerMerken } from "./vorlage-nachzuegler";
-import { stammLaden, type Personalstamm } from "./personalstamm";
+import { stammAnzahlText, stammLaden, type Personalstamm } from "./personalstamm";
 import { PersonalstammKarte, StammAuswahlFenster } from "./personalstamm-fenster";
 import { ScanFenster } from "./scan-fenster";
 import type { ScanImport } from "./scan-bogen";
@@ -71,7 +71,7 @@ import { Musterung, VorlagenListe } from "./vorlagen-ui";
 import { musterungVorlageAusStand } from "./musterung-stand";
 import { rueckwegeVergessen } from "./rueckweg-sitzung";
 import { einsatzVorbereiten, einsatzWegGilt, einsatzWegHolen, einsatzWegVergessen, einsatzWiederherstellen, type EinsatzWeg } from "./einsatz-vorbereiten";
-import { absenderkarteLaden, type Absenderkarte } from "./absenderkarte";
+import { absenderkarteGefuellt, absenderkarteLaden, type Absenderkarte } from "./absenderkarte";
 import { AbsenderkarteFeld } from "./absenderkarte-ui";
 import { einsaetzeLaden } from "./einsaetze-lesen";
 import { speicherBelegung, speicherFehlerArt } from "./eintrag-zeiten";
@@ -368,15 +368,55 @@ export function Erklaerfilm() {
 }
 
 /**
+ * Welche Fächer der Startseite offen sind, solange die Seite geladen ist: Wer Vorlagen verwaltet, kommt aus
+ * „Bearbeiten" oder „Einsatz vorbereiten" zurück und findet das Fach offen wie verlassen. Nur im Arbeitsspeicher,
+ * nach dem Neuladen ist alles wieder zugeklappt.
+ */
+const offeneFaecher = new Set<string>();
+
+/**
+ * Ein Fach im Abschnitt „Einrichten und Vorrat" der Startseite: zugeklappt eine Zeile mit Titel und Stand,
+ * aufgeklappt der Inhalt. `offenAnfangs` klappt es auf, wenn gerade etwas darin angekommen ist (eingescannte Vorlage).
+ */
+function StartFach({ titel, stand, offenAnfangs = false, id, children }: {
+  titel: string;
+  stand: string;
+  offenAnfangs?: boolean;
+  id?: string;
+  children: React.ReactNode;
+}) {
+  const [offen, setzeOffen] = useState(offenAnfangs || offeneFaecher.has(titel));
+  const setOffen = (o: boolean) => {
+    if (o) offeneFaecher.add(titel);
+    else offeneFaecher.delete(titel);
+    setzeOffen(o);
+  };
+  useEffect(() => {
+    if (offenAnfangs) setOffen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setOffen hängt nur am Titel
+  }, [offenAnfangs]);
+  return (
+    <details id={id} className="start-fach" open={offen} onToggle={(e) => setOffen(e.currentTarget.open)}>
+      <summary>
+        <h3 className="fach-titel">{titel}</h3>
+        <span className="fach-stand">{stand}</span>
+        <span className="fach-ziel" aria-hidden="true">›</span>
+      </summary>
+      <div className="fach-inhalt">{children}</div>
+    </details>
+  );
+}
+
+/**
  * „So funktioniert's": das Grundprinzip (Offline-QR-Transport) in drei
  * Schritten. Beim Erststart steht es prominent unter den Aktionen; sobald
  * Daten vorhanden sind, rückt es ans Ende der Startseite — als Nachschlage-
  * Erklärung, ohne den Arbeitsbereich zu verdrängen.
  */
-function SoFunktionierts() {
+function SoFunktionierts({ ohneTitel = false }: { ohneTitel?: boolean }) {
   return (
     <section className="onboarding" aria-label="So funktioniert es">
-      <h2>So funktioniert&rsquo;s</h2>
+      {!ohneTitel && <h2>So funktioniert&rsquo;s</h2>}
       <Erklaerfilm />
       <div className="onboarding-schritte">
         <div className="onboarding-schritt">
@@ -441,9 +481,9 @@ function BeispielboegenStart() {
         Ausgefüllte Bögen fiktiver Einheiten zum Üben und Ausprobieren, sortiert nach Organisation und
         Thema. Jeder lässt sich in der App öffnen, als PDF erzeugen oder als Link weitergeben.
       </p>
+      {/* Kein gefüllter Knopf: Die eine Hauptaktion der Startseite steht oben. */}
       <button
         type="button"
-        className="primaer"
         aria-busy={laedt || undefined}
         disabled={laedt}
         onClick={() => {
@@ -462,7 +502,7 @@ function BeispielboegenStart() {
  * wie der statische Block in index.html (start-inhalt.ts) — deshalb steht nach
  * dem React-Mount Zeichen für Zeichen dasselbe da wie vorher im Gerüst.
  * Position: unter dem Arbeitsbereich. Wer die App benutzen will, soll die
- * Weiche „eigener Bogen / Meldekopf" oben finden; wer wissen will, was das
+ * Abschnitte „Neuen Bogen beginnen" und „Vorhandenen Bogen übernehmen" oben finden; wer wissen will, was das
  * hier ist, liest weiter.
  */
 function StartInhalt() {
@@ -2362,12 +2402,12 @@ function AppInhalt() {
             angefangenem Bogen steht sie unter dessen Karte: Sie schob
             „Fortsetzen" im Feld-Modus unter den Bildrand (Audit Runde 3, R3-H5). */}
         {/* Beim Erstbesuch steht die Zeile unter den Aktionen des ersten Wegs, nicht davor (R5-M2). */}
-        {!bogen && !erststart && offlineHinweis}
         <SpeicherWarnung stand={vorlagen} />
         <UhrWarnung />
         {/* „Weiter, wo du warst": der Entwurf als Karte mit taktischem Zeichen,
             Kennfarbe der Organisation und Stärke — der häufigste Weg zurück in
             die Arbeit ist damit ein einziger Tipp. */}
+        {bogen && <h2 className="start-titel start-weiter">Weitermachen</h2>}
         {bogen && (() => {
           const s = staerke(bogen);
           return (
@@ -2547,7 +2587,6 @@ function AppInhalt() {
             </span>
           </section>
         )}
-        {bogen && offlineHinweis}
         {/* Rückmeldungen stehen ÜBER den Aktionen: „Entwurf … wiederhergestellt"
             erklärt die Karte darüber, und unter den Knöpfen klebte der Kasten
             optisch an der Knopfreihe, statt ein eigener Block zu sein. */}
@@ -2569,117 +2608,118 @@ function AppInhalt() {
             <TeilQuittung teile={segmentStand} />
           </>
         )}
-        {/* Zwei-Wege-Weiche: beide bestätigten Nutzergruppen (PRODUCT.md) mit
-            gleichem Gewicht — die Einheit mit eigenem Bogen links, der
-            Meldekopf rechts. Vorher gab es nur EINEN Primärknopf („Neuen
-            Bogen erstellen"), und wer sammeln wollte, wählte am Meldekopf
-            regelmäßig den falschen Einstieg. */}
-        <div className="weiche">
-          <section className="weiche-weg" aria-labelledby="weg-eigener-bogen">
-            <h2 id="weg-eigener-bogen">Meinen Bogen ausfüllen</h2>
-            <p className="hinweis">
-              Für Einheiten, die ihre eigene Stärkemeldung erfassen, drucken und weitergeben.
-            </p>
-            <div className="aktionen">
-              {/* Gespeicherte Vorlagen zuerst: Für den Helfer mit Vorlage ist
-                  „Einsatz vorbereiten" der Hauptweg, die Vorlagenkarten standen
-                  aber erst unter dem Meldekopf-Block, 1,7 bis 2,1 Bildschirme
-                  tief (Audit Runde 3, R3-H5). Die Standard-Vorlage vorn, sonst
-                  die zuletzt geänderten; die Karten unten bleiben für
-                  Bearbeiten, Teilen und Löschen. */}
-              {schnellVorlagen.map((v, i) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  className={!bogen && i === 0 ? "primaer" : ""}
-                  onClick={() => { setMeldung(""); setMusterVorlage(v); }}
-                >
-                  Einsatz vorbereiten: {v.name}
-                </button>
-              ))}
-              <button type="button" className={bogen || schnellVorlagen.length > 0 ? "" : "primaer"} onClick={() => {
+        {/* Die Startseite in fester Reihenfolge: weitermachen (Karte oben), neu beginnen, einen vorhandenen
+            Bogen übernehmen. Vorher standen bis zu dreizehn gleich schwere Knöpfe in zwei Spalten; jetzt trägt
+            genau eine Zeile die Kennfarbe, und was dasselbe tut, hat dieselbe Form. */}
+        <section className="start-abschnitt" aria-labelledby="weg-neu">
+          <h2 id="weg-neu" className="start-titel">Neuen Bogen beginnen</h2>
+          <div className="start-liste">
+            {/* Gespeicherte Vorlagen zuerst: Für den Helfer mit Vorlage ist „Einsatz vorbereiten" der Hauptweg
+                (Audit Runde 3, R3-H5). Die Standard-Vorlage vorn, sonst die zuletzt geänderten; Bearbeiten,
+                Teilen und Löschen stehen unten unter „Gespeicherte Vorlagen". */}
+            {schnellVorlagen.map((v, i) => (
+              <button
+                key={v.id}
+                type="button"
+                className={`start-zeile${!bogen && i === 0 ? " primaer" : ""}`}
+                aria-label={`Einsatz vorbereiten: ${v.name}`}
+                onClick={() => { setMeldung(""); setMusterVorlage(v); }}
+              >
+                <span className="zeile-text">
+                  <strong>{v.name}</strong>
+                  <span className="zeile-zusatz">{v.standard ? "Standard-Vorlage" : "Vorlage"}</span>
+                </span>
+                <span className="zeile-ziel">Einsatz vorbereiten ›</span>
+              </button>
+            ))}
+            {/* Mehr Vorlagen, als die Liste zeigt: Der Rest steht im Fach unten, ein Tipp klappt es auf. */}
+            {vorlagen.length > schnellVorlagen.length && (
+              <button
+                type="button"
+                className="start-zeile"
+                onClick={() => {
+                  const fach = document.getElementById("fach-vorlagen") as HTMLDetailsElement | null;
+                  if (!fach) return;
+                  fach.open = true;
+                  fach.scrollIntoView({ block: "start" });
+                  fach.querySelector("summary")?.focus();
+                }}
+              >
+                <span className="zeile-text">
+                  <strong>Alle {vorlagen.length} Vorlagen zeigen</strong>
+                </span>
+                <span className="zeile-ziel" aria-hidden="true">›</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`start-zeile${bogen || schnellVorlagen.length > 0 ? "" : " primaer"}`}
+              aria-describedby="start-neu-zusatz"
+              onClick={() => {
                 // Mit Personalstamm zuerst „Wer ist dabei?" — die Frage nach dem offenen Bogen folgt beim Anlegen,
                 // damit ein Abbruch der Auswahl nichts verändert.
                 if (stamm && stamm.personen.length > 0) {
                   setMeldung("");
                   setStammWahl(true);
                 } else void leerenBogenAnfangen();
-              }}>
-                Neuen Bogen erstellen
-              </button>
-              <button type="button" onClick={scanneQr}>QR-Code scannen…</button>
-              {/* Im Web sitzt „QR aus Bild einlesen" im Scanner-Overlay, wo es gebraucht
-                  wird. Nativ scannt eine System-Oberfläche ohne eigene Knöpfe — dort
-                  bleibt der Ausweg deshalb hier auf der Startseite. */}
-              {istNativ() && (
-                <label className="datei-knopf">
-                  QR aus Bild einlesen…
-                  <input type="file" accept="image/*" onChange={ladeQrBild} className="nur-sr" />
-                </label>
-              )}
-              {/* Das Feld ist nur fürs Auge weg (.nur-sr), nicht per `hidden`: sonst
-                  fällt der Knopf komplett aus der Tabfolge und ist ausschließlich
-                  mit der Maus bedienbar. */}
-              <label className="datei-knopf">
-                Aus Datei laden…
-                <input type="file" accept={`.pdf,application/pdf,.json,application/json,${WORD_DATEI_ARTEN}`} onChange={ladeDatei} className="nur-sr" />
-              </label>
-              {/* Ausgefüllter Bogen auf Papier ohne lesbaren QR-Code: Foto oder Scan
-                  gegenlesen und übernehmen (scan-fenster.tsx). */}
-              <button type="button" className="mit-zusatz" onClick={() => setScanOffen(true)} aria-describedby="start-scan-zusatz">
-                Papierbogen einlesen…
-                <span className="knopf-zusatz" id="start-scan-zusatz" aria-hidden="true">Foto, Scan oder PDF, wenn der QR-Code fehlt</span>
-              </button>
-              {/* Die Papier-Reserve für die eigene Einheit, bevor man sie
-                  braucht: stand nur als Fußzeilen-Link unter „Projekt“, bei
-                  leerem Gerät rund 6 300 px tief (Audit Runde 4, R4-A8). */}
-              <button
-                type="button"
-                className={`mit-zusatz${pdfArbeitet === "blanko" ? " arbeitet" : ""}`}
-                aria-busy={pdfArbeitet === "blanko" || undefined}
-                disabled={pdfArbeitet !== null}
-                onClick={() => void blankoVordruck()}
-                aria-describedby="start-blanko-zusatz"
-              >
-                {pdfArbeitet === "blanko" ? "Vordruck wird erzeugt…" : "Leeren Vordruck drucken (PDF)"}
-                <span className="knopf-zusatz" id="start-blanko-zusatz" aria-hidden="true">
-                  {pdfArbeitet === "blanko" ? "Einen Moment, bitte nicht noch einmal tippen" : "Papier-Reserve zum Ausfüllen mit der Hand"}
+              }}
+            >
+              <span className="zeile-text">
+                <strong>Neuen Bogen erstellen</strong>
+                <span className="zeile-zusatz" id="start-neu-zusatz" aria-hidden="true">
+                  {stamm && stamm.personen.length > 0
+                    ? "Ohne Vorlage, Personal aus dem Personalstamm wählen"
+                    : "Ohne Vorlage, Einheit und Personal von Hand eintragen"}
                 </span>
-              </button>
-            </div>
-            {ausgabeQuittung && (
-              <p className="hinweis" role="status">
-                {ausgabeQuittung}
-              </p>
+              </span>
+              <span className="zeile-ziel" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </section>
+        <section className="start-abschnitt" aria-labelledby="weg-holen">
+          <h2 id="weg-holen" className="start-titel">Vorhandenen Bogen übernehmen</h2>
+          <div className="start-kacheln">
+            <button type="button" className="mit-zusatz" onClick={scanneQr} aria-describedby="start-qr-zusatz">
+              QR-Code scannen…
+              <span className="knopf-zusatz" id="start-qr-zusatz" aria-hidden="true">Vom Bildschirm oder vom Ausdruck</span>
+            </button>
+            {/* Im Web sitzt „QR aus Bild einlesen" im Scanner-Overlay, wo es gebraucht
+                wird. Nativ scannt eine System-Oberfläche ohne eigene Knöpfe — dort
+                bleibt der Ausweg deshalb hier auf der Startseite. */}
+            {istNativ() && (
+              <label className="datei-knopf" data-zusatz="Foto eines QR-Codes aus der Galerie">
+                QR aus Bild einlesen…
+                <input type="file" accept="image/*" onChange={ladeQrBild} className="nur-sr" />
+              </label>
             )}
-          </section>
-          <MeldekopfWeg erststartHinweis={erststart ? offlineHinweis : undefined} />
-        </div>
+            {/* Das Feld ist nur fürs Auge weg (.nur-sr), nicht per `hidden`: sonst
+                fällt der Knopf komplett aus der Tabfolge und ist ausschließlich
+                mit der Maus bedienbar. Die Unterzeile kommt aus dem Attribut, damit
+                die Beschriftung des Felds „Aus Datei laden…" bleibt. */}
+            <label className="datei-knopf" data-zusatz="PDF, Word-Bogen oder Bogen-Datei">
+              Aus Datei laden…
+              <input type="file" accept={`.pdf,application/pdf,.json,application/json,${WORD_DATEI_ARTEN}`} onChange={ladeDatei} className="nur-sr" />
+            </label>
+            {/* Ausgefüllter Bogen auf Papier ohne lesbaren QR-Code: Foto oder Scan
+                gegenlesen und übernehmen (scan-fenster.tsx). */}
+            <button type="button" className="mit-zusatz" onClick={() => setScanOffen(true)} aria-describedby="start-scan-zusatz">
+              Papierbogen einlesen…
+              <span className="knopf-zusatz" id="start-scan-zusatz" aria-hidden="true">Foto, Scan oder PDF, wenn der QR-Code fehlt</span>
+            </button>
+          </div>
+        </section>
+        {/* Die Offline-Zeile steht in jedem Zustand unter den beiden Hauptabschnitten: Davor schob sie
+            „Fortsetzen" und „Neuen Bogen erstellen" aus dem ersten Bild (R3-H5, R5-M2). */}
+        {offlineHinweis}
+        <MeldekopfWeg />
         {scannerOffen && (
           <QrScannerWeb onErgebnis={scanErgebnisWeb} fortschritt={scanFortschritt} onAbbruch={scanAbbrechen} onBild={ladeQrBild} teile={segmentStand} />
         )}
-        {/* Erststart ohne Daten: das Grundprinzip prominent direkt unter den
-            Aktionen erklären — der USP steckt sonst nur im Untertitel. Mit
-            vorhandenen Daten wandert die Erklärung ans Seitenende (unten). */}
+        {/* Erststart ohne Daten: das Grundprinzip offen unter den Aktionen — der USP steckt sonst nur im
+            Untertitel. Mit vorhandenen Daten steht die Erklärung zugeklappt unter „Einrichten und Vorrat". */}
         {erststart && <SoFunktionierts />}
         {erststart && <BeispielboegenStart />}
-        {/* Auch anzeigen, wenn NUR der Papierkorb gefüllt ist — sonst wäre eine
-            versehentlich gelöschte letzte Vorlage nicht wiederherstellbar. */}
-        {(vorlagen.length > 0 || vorlagenPapierkorb().length > 0) && (
-          <section className="start-vorlagen">
-            <h2>Gespeicherte Vorlagen</h2>
-            <VorlagenListe
-              vorlagen={vorlagen}
-              onMustern={(v) => { setMeldung(""); setMusterVorlage(v); }}
-              onBearbeiten={(v) => void vorlageBearbeiten(v)}
-              onGeaendert={vorlagenNeuLaden}
-              frischeId={frischeVorlageId}
-            />
-          </section>
-        )}
-        {/* Helferliste der Dienststelle, einmal eingelesen (Wunsch OV Markt Schwaben, 11/2026). */}
         <ScanFenster offen={scanOffen} onSchliessen={() => setScanOffen(false)} onUebernehmen={uebernimmScan} />
-        <PersonalstammKarte stamm={stamm} onGeaendert={setStamm} />
         {stamm && (
           <StammAuswahlFenster
             offen={stammWahl}
@@ -2698,24 +2738,78 @@ function AppInhalt() {
             }}
           />
         )}
-        {/* Absender einmal einrichten, bevor der erste Bogen entsteht: hier auf
-            der Startseite gefunden, gilt die Angabe für jeden späteren Transport.
-            Zugeklappt, bis man ihn braucht — der sichtbare „hinterlegen…"-Link
-            reicht als Einstieg; die dauerhaft offene Karte zeigte sonst ein
-            „Übernehmen/Abbrechen"-Paar, obwohl niemand etwas begonnen hatte. */}
-        <section className="start-vorlagen">
-          <h2>Absender für übergebene Bögen</h2>
-          <p className="hinweis">
-            Jeder übergebene Bogen trägt automatisch ein Echtheits-Siegel dieses Geräts.
-            Wer freiwillig Name und Rückkanal hinterlegt, macht daraus einen Absender,
-            den die Gegenstelle bei Rückfragen auch erreichen kann.
-          </p>
-          <AbsenderkarteFeld karte={absender} onGespeichert={setAbsender} />
+        {/* Was man einmal einrichtet oder auf Vorrat hält, steht als Liste am Seitenende: zugeklappt je eine
+            Zeile mit dem Stand, aufgeklappt der Inhalt. Im Einsatz braucht man davon nichts als Erstes. */}
+        <section className="start-einrichten" aria-labelledby="weg-einrichten">
+          <h2 id="weg-einrichten" className="start-titel klein">Einrichten und Vorrat</h2>
+          <div className="start-faecher">
+            {/* Auch anzeigen, wenn NUR der Papierkorb gefüllt ist — sonst wäre eine
+                versehentlich gelöschte letzte Vorlage nicht wiederherstellbar. */}
+            {(vorlagen.length > 0 || vorlagenPapierkorb().length > 0) && (
+              <StartFach
+                id="fach-vorlagen"
+                titel="Gespeicherte Vorlagen"
+                stand={vorlagen.length === 0 ? "Keine, Papierkorb gefüllt" : vorlagen.length === 1 ? "1 Vorlage: bearbeiten, teilen, löschen" : `${vorlagen.length} Vorlagen: bearbeiten, teilen, löschen`}
+                offenAnfangs={!!frischeVorlageId}
+              >
+                <VorlagenListe
+                  vorlagen={vorlagen}
+                  onMustern={(v) => { setMeldung(""); setMusterVorlage(v); }}
+                  onBearbeiten={(v) => void vorlageBearbeiten(v)}
+                  onGeaendert={vorlagenNeuLaden}
+                  frischeId={frischeVorlageId}
+                />
+              </StartFach>
+            )}
+            {/* Helferliste der Dienststelle, einmal eingelesen (Wunsch OV Markt Schwaben, 11/2026). */}
+            <StartFach
+              titel="Personalstamm"
+              stand={stamm ? `${stammAnzahlText(stamm.personen.length)} eingelesen` : "Noch keine Helferliste der Dienststelle eingelesen"}
+            >
+              <PersonalstammKarte stamm={stamm} onGeaendert={setStamm} />
+            </StartFach>
+            {/* Absender einmal einrichten, bevor der erste Bogen entsteht: Die Angabe gilt für jeden
+                späteren Transport. */}
+            <StartFach
+              titel="Absender für übergebene Bögen"
+              stand={absenderkarteGefuellt(absender) ? "Hinterlegt" : "Nicht hinterlegt, Bögen tragen nur das Siegel dieses Geräts"}
+            >
+              <p className="hinweis">
+                Jeder übergebene Bogen trägt automatisch ein Echtheits-Siegel dieses Geräts.
+                Wer freiwillig Name und Rückkanal hinterlegt, macht daraus einen Absender,
+                den die Gegenstelle bei Rückfragen auch erreichen kann.
+              </p>
+              <AbsenderkarteFeld karte={absender} onGespeichert={setAbsender} />
+            </StartFach>
+            {/* Die Papier-Reserve für die eigene Einheit, bevor man sie braucht (Audit Runde 4, R4-A8). */}
+            <button
+              type="button"
+              className={`start-fach-knopf${pdfArbeitet === "blanko" ? " arbeitet" : ""}`}
+              aria-busy={pdfArbeitet === "blanko" || undefined}
+              disabled={pdfArbeitet !== null}
+              onClick={() => void blankoVordruck()}
+              aria-describedby="start-blanko-zusatz"
+            >
+              <span className="fach-titel">{pdfArbeitet === "blanko" ? "Vordruck wird erzeugt…" : "Leeren Vordruck drucken (PDF)"}</span>
+              <span className="fach-stand" id="start-blanko-zusatz" aria-hidden="true">
+                {pdfArbeitet === "blanko" ? "Einen Moment, bitte nicht noch einmal tippen" : "Papier-Reserve zum Ausfüllen mit der Hand"}
+              </span>
+              <span className="fach-ziel" aria-hidden="true">›</span>
+            </button>
+            {/* Mit vorhandenen Daten bleibt die Erklärung erreichbar, ohne den Arbeitsbereich zu verdrängen. */}
+            {!erststart && (
+              <StartFach titel="So funktioniert’s" stand="Erklärfilm und Übungsbögen">
+                <SoFunktionierts ohneTitel />
+                <BeispielboegenStart />
+              </StartFach>
+            )}
+          </div>
+          {ausgabeQuittung && (
+            <p className="hinweis" role="status">
+              {ausgabeQuittung}
+            </p>
+          )}
         </section>
-        {/* Mit vorhandenen Daten bleibt die Erklärung erreichbar — am Ende der
-            Startseite, über der Fußzeile, statt den Arbeitsbereich zu verdrängen. */}
-        {!erststart && <SoFunktionierts />}
-        {!erststart && <BeispielboegenStart />}
         {/* Der erklärende Text ist Web-Inhalt: Er beantwortet „was ist das
             hier?" für den ersten Besuch und trägt die Startseite in den
             Suchmaschinen. Deshalb zwei Bedingungen:

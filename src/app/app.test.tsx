@@ -262,33 +262,49 @@ describe("Assistenten-Durchlauf", () => {
 
   /**
    * Audit Runde 3, R3-H5: Die Vorlagen standen unter dem Meldekopf-Block,
-   * 1,7 Bildschirme tief. Jetzt bietet „Meinen Bogen ausfüllen" sie zuerst
-   * an — die Standard-Vorlage vorn.
+   * 1,7 Bildschirme tief. „Neuen Bogen beginnen" bietet sie zuerst an, die
+   * Standard-Vorlage vorn, als Zeilen derselben Liste wie der leere Bogen.
    */
-  it("bietet gespeicherte Vorlagen in „Meinen Bogen ausfüllen“ an, die Standard-Vorlage zuerst (R3-H5)", async () => {
+  it("bietet gespeicherte Vorlagen in „Neuen Bogen beginnen“ an, die Standard-Vorlage zuerst (R3-H5)", async () => {
     vorlageAnlegen("B Nebenhausen", bogenMitName("OV Nebenhausen"));
     const standard = vorlageAnlegen("FGr Haupthausen", bogenMitName("OV Haupthausen"));
     const alle = JSON.parse(localStorage.getItem("eeb.vorlagen.v1")!) as { id: string; standard?: boolean }[];
     localStorage.setItem("eeb.vorlagen.v1", JSON.stringify(alle.map((v) => ({ ...v, standard: v.id === standard.id }))));
     const nutzer = userEvent.setup();
     render(<App />);
-    const eigener = screen.getByRole("region", { name: "Meinen Bogen ausfüllen" });
-    const knoepfe = within(eigener).getAllByRole("button").map((b) => b.textContent);
-    expect(knoepfe.slice(0, 3)).toEqual([
+    const neu = screen.getByRole("region", { name: "Neuen Bogen beginnen" });
+    const knoepfe = within(neu).getAllByRole("button");
+    expect(knoepfe.map((b) => b.getAttribute("aria-label") ?? b.querySelector("strong")?.textContent)).toEqual([
       "Einsatz vorbereiten: FGr Haupthausen",
       "Einsatz vorbereiten: B Nebenhausen",
       "Neuen Bogen erstellen",
     ]);
-    await nutzer.click(within(eigener).getByRole("button", { name: "Einsatz vorbereiten: FGr Haupthausen" }));
+    // Genau eine Zeile trägt die Kennfarbe: die Standard-Vorlage.
+    expect(knoepfe.map((b) => b.classList.contains("primaer"))).toEqual([true, false, false]);
+    expect(knoepfe[0]?.textContent).toContain("Standard-Vorlage");
+    await nutzer.click(within(neu).getByRole("button", { name: "Einsatz vorbereiten: FGr Haupthausen" }));
     expect(screen.getByRole("heading", { level: 1, name: "FGr Haupthausen" })).toBeDefined();
+  });
+
+  it("ordnet die Startseite in Abschnitte: neu beginnen, übernehmen, Meldekopf, Einrichten", () => {
+    render(<App />);
+    const titel = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    const folge = ["Neuen Bogen beginnen", "Vorhandenen Bogen übernehmen", "Bögen sammeln (Meldekopf)", "Einrichten und Vorrat"];
+    expect(titel.filter((t) => folge.includes(t ?? ""))).toEqual(folge);
+    const holen = screen.getByRole("region", { name: "Vorhandenen Bogen übernehmen" });
+    expect(within(holen).getAllByRole("button").map((b) => b.firstChild?.textContent)).toEqual(["QR-Code scannen…", "Papierbogen einlesen…"]);
+    expect(within(holen).getByLabelText("Aus Datei laden…")).toBeDefined();
+    // Ohne offenen Bogen und ohne Vorlage ist „Neuen Bogen erstellen" die eine Hauptaktion.
+    expect(document.querySelectorAll("main.start .primaer")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Neuen Bogen erstellen" }).classList.contains("primaer")).toBe(true);
   });
 
   it("bietet den Blanko-Vordruck schon auf der Startseite an, mit einem Tipp (R4-A8)", async () => {
     blankoErzeugen.mockClear();
     const nutzer = userEvent.setup();
     render(<App />);
-    const eigener = screen.getByRole("region", { name: "Meinen Bogen ausfüllen" });
-    await nutzer.click(within(eigener).getByRole("button", { name: /^Leeren Vordruck drucken \(PDF\)/ }));
+    const vorrat = screen.getByRole("region", { name: "Einrichten und Vorrat" });
+    await nutzer.click(within(vorrat).getByRole("button", { name: /^Leeren Vordruck drucken \(PDF\)/ }));
     await waitFor(() => expect(blankoErzeugen).toHaveBeenCalledTimes(1));
     expect(await screen.findByText(/Blanko-Vordruck erzeugt/)).toBeDefined();
   });

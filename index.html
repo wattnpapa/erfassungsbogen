@@ -443,8 +443,6 @@
       .start-intro-lang { display: none; }
       .start-intro-kurz { display: inline; }
     }
-    .weiche-weg > p.offline-badge { max-width: 100%; width: max-content; font-size: var(--t-s); margin-top: var(--r-3); }
-    .weiche-weg > p.offline-badge.offline-laedt { color: var(--warn-text); border-color: currentColor; }
     .start > p.offline-badge { max-width: 100%; width: max-content; font-size: var(--t-s); }
     /* Noch nicht offline bereit (R2-O1): in Warnfarbe, damit die Zeile nicht wie die Zusage aussieht. */
     /* R3-L7: Rahmen in derselben Warnfarbe — der grüne Rahmen sagte „in
@@ -487,34 +485,93 @@
     @media (max-width: 30rem) {
       /* nowrap ist hier Pflicht, nicht Geschmack: in Spaltenrichtung bricht
          `wrap` in eine ZWEITE SPALTE um, und ein Kind mit flex-basis:100%
-         (siehe .weiche unten) füllt die erste allein — die Knöpfe stünden
+         (etwa eine Hauptaktion) füllt die erste allein — die Knöpfe stünden
          nebeneinander aus der Karte heraus statt untereinander darin. */
       .aktionen { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
     }
-    /* Zwei-Wege-Weiche der Startseite: beide Nutzergruppen (eigener Bogen /
-       Meldekopf) gleichgewichtig nebeneinander, auf schmalen Fenstern
-       untereinander. Bewusst nur Rollen-Token — so greifen Dunkel-, Feld- und
-       Nacht-Modus ohne eigene Blöcke. */
-    .weiche { display: flex; gap: var(--r-4); flex-wrap: wrap; align-items: stretch; margin-top: var(--r-5); }
-    /* Die Weiche ist DIE Entscheidung der Startseite und trägt deshalb die
-       schwere Deckzeile eines gedruckten Formularabschnitts: dieselbe harte
-       4-px-Kante wie der Seitenkopf, aber in Textfarbe statt Kennfarbe — die
-       Kennfarbe bleibt den Primärknöpfen darin vorbehalten. Bewusst 4px
-       wörtlich statt var(--kopf-kante): die Plattform-Layer nullen das Token
-       für ihre Systemkopfzeilen, die Weiche darf davon nicht blass werden. */
-    .weiche > .weiche-weg {
-      flex: 1 1 22rem; min-width: 0; margin: 0;
-      background: var(--flaeche); border: var(--strich) solid var(--linie);
-      border-top: 4px solid var(--text);
-      padding: var(--r-4); display: flex; flex-direction: column;
+    /* Die Startseite in Abschnitten: weitermachen, neu beginnen, übernehmen, darunter der Verweis auf die
+       Meldekopf-App und das Einrichten. Eine Spalte mit fester linker Kante; nur eine Zeile trägt die
+       Kennfarbe. Bewusst nur Rollen-Token — so greifen Dunkel-, Feld- und Nacht-Modus ohne eigene Blöcke. */
+    .start-titel { font-size: min(var(--t-xl), 28px); margin: var(--r-6) 0 var(--r-2); }
+    .start-titel.klein { font-size: min(var(--t-l), 22px); }
+    .start-titel.start-weiter { margin-top: var(--r-5); }
+    .start-titel + .entwurf-karte { margin-top: 0; }
+    .start .entwurf-karte, .start-abschnitt, .start-einrichten, .meldekopf-band { max-width: 44rem; }
+    .start-abschnitt, .start-einrichten { margin: 0; }
+    /* Der Abschnitt „Neuen Bogen beginnen" trägt die schwere Deckzeile des gedruckten Formularabschnitts
+       (Deckzeilen-Regel, DESIGN.md), in Textfarbe statt Kennfarbe. Bewusst 4px wörtlich statt
+       var(--kopf-kante): die Plattform-Layer nullen das Token für ihre Systemkopfzeilen. */
+    .start-liste {
+      display: flex; flex-direction: column;
+      background: var(--flaeche); border: var(--strich) solid var(--linie); border-top: 4px solid var(--text);
     }
-    /* Voller h2-Grad: die beiden Wege dürfen nicht leiser sprechen als die
-       Nebensektionen („So funktioniert's") weiter unten. */
-    .weiche > .weiche-weg > h2 { margin: 0 0 var(--r-1); }
-    .weiche > .weiche-weg > .hinweis { margin: 0 0 var(--r-2); }
-    /* margin-top:auto statt fixem Abstand: die Knopfreihen beider Wege stehen
-       auf gleicher Höhe, auch wenn ein Hinweistext länger ist. */
-    .weiche > .weiche-weg > .aktionen { margin-top: auto; padding-top: var(--r-3); }
+    /* Vorlagen und leerer Bogen sind Zeilen derselben Liste: links, was entsteht, rechts, was der Tipp tut. */
+    .start-liste > .start-zeile {
+      width: 100%; flex-wrap: wrap; justify-content: space-between; text-align: left; gap: 2px var(--r-4);
+      border: 0; border-top: var(--strich) solid var(--linie-fein);
+      min-height: calc(3.5rem + var(--ziel)); padding: var(--r-2) var(--r-4);
+      font-size: var(--t-m); font-weight: 400;
+    }
+    .start-liste > .start-zeile:first-child { border-top: 0; }
+    .start-zeile > .zeile-text { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .start-zeile > .zeile-text > strong { font-weight: 700; }
+    .start-zeile .zeile-zusatz { font-size: var(--t-s); color: var(--text-2); }
+    .start-zeile > .zeile-ziel { flex: 0 0 auto; font-weight: 600; color: var(--akzent); }
+    .start-zeile.primaer .zeile-zusatz, .start-zeile.primaer > .zeile-ziel { color: inherit; }
+    /* Scannen, Datei und Papier tun dasselbe (einen vorhandenen Bogen ins Gerät holen) und haben dieselbe Form. */
+    .start-kacheln { display: flex; flex-wrap: wrap; gap: 12px; }
+    .start-kacheln > button, .start-kacheln > .datei-knopf {
+      flex: 1 1 12rem; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0;
+      text-align: left; line-height: 1.25; font-size: var(--t-m);
+      min-height: calc(3.5rem + var(--ziel)); padding: var(--r-2) var(--r-3);
+    }
+    .start-kacheln .knopf-zusatz, .start-kacheln > .datei-knopf[data-zusatz]::after {
+      display: block; font-size: var(--t-xs); font-weight: 400; color: var(--text-2);
+    }
+    .start-kacheln > .datei-knopf[data-zusatz]::after { content: attr(data-zusatz); }
+    .start > .offline-platz, .start > p.offline-badge { margin-top: var(--r-4); max-width: 44rem; }
+    /* Verweis auf die Meldekopf-App: ein Band, kein zweiter Hauptweg — die Sammlung ist eine eigene App. */
+    .meldekopf-band {
+      margin: var(--r-6) 0 0; padding: var(--r-3) var(--r-4);
+      background: var(--flaeche-2); border: var(--strich) solid var(--linie);
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--r-2) var(--r-4);
+    }
+    .meldekopf-band > .band-text { flex: 1 1 16rem; min-width: 0; }
+    .meldekopf-band h2 { font-size: min(var(--t-l), 22px); margin: 0; }
+    .meldekopf-band .hinweis { margin: 0; }
+    .meldekopf-band > .meldekopf-link { flex: 0 0 auto; min-height: calc(2.75rem + var(--ziel)); padding: 0.6rem 1.1rem; font-size: var(--t-m); }
+    .meldekopf-band > .meldekopf-altbestand, .meldekopf-band > p { flex: 1 1 100%; margin: 0; }
+    .meldekopf-altbestand { border-top: var(--strich) solid var(--linie); }
+    .meldekopf-altbestand > summary {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--r-4); cursor: pointer; list-style: none;
+      min-height: calc(2.75rem + var(--ziel)); font-size: var(--t-s);
+    }
+    .meldekopf-altbestand > summary > .warnung-text { flex: 1 1 14rem; min-width: 0; }
+    .meldekopf-altbestand > .aktionen { margin-top: var(--r-2); }
+    /* Einrichten und Vorrat: zugeklappt je eine Zeile mit Titel und Stand. */
+    /* Ohne eigene Fläche: Der Inhalt der Fächer (Vorlagenkarten, Absenderfelder) steht auf dem Grund der Seite,
+       auf den seine Farben in jedem Modus und jeder Plattform-Anmutung gerechnet sind. */
+    .start-faecher { border: var(--strich) solid var(--linie); }
+    .start-faecher > * + * { border-top: var(--strich) solid var(--linie); }
+    .start-fach > summary, .start-faecher > .start-fach-knopf {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 2px var(--r-4);
+      width: 100%; text-align: left; cursor: pointer; list-style: none;
+      min-height: calc(3rem + var(--ziel)); padding: var(--r-2) var(--r-4);
+      font-size: var(--t-m); font-weight: 400;
+    }
+    .start-faecher > .start-fach-knopf { border-width: 0; border-top-width: var(--strich); border-color: var(--linie); background: none; }
+    .start-faecher > .start-fach-knopf:first-child { border-top-width: 0; }
+    .start-fach > summary::-webkit-details-marker, .meldekopf-altbestand > summary::-webkit-details-marker { display: none; }
+    .start-faecher .fach-titel { flex: 0 1 auto; margin: 0; font-size: var(--t-m); font-weight: 700; }
+    .start-faecher .fach-stand { flex: 1 1 10rem; min-width: 0; font-size: var(--t-s); color: var(--text-2); }
+    .fach-ziel { flex: 0 0 auto; font-weight: 600; color: var(--akzent); }
+    .start-fach[open] > summary > .fach-ziel { transform: rotate(90deg); }
+    .start-fach > summary:focus-visible, .meldekopf-altbestand > summary:focus-visible { outline: var(--fokus) solid var(--akzent); outline-offset: -3px; }
+    .start-fach > .fach-inhalt { padding: 0 var(--r-4) var(--r-4); }
+    .start-fach > .fach-inhalt > :first-child { margin-top: 0; }
+    .start-fach > .fach-inhalt > .start-vorlagen { max-width: none; margin-top: var(--r-4); }
+    .start-fach > .fach-inhalt > .start-vorlagen:first-child { margin-top: 0; }
+    .start-einrichten > p.hinweis { margin: var(--r-2) 0 0; }
     /* R5-M2, Deckel-Regel (DESIGN.md): Auf der Startseite wuchsen Themenleiste,
        Einleitung und Überschrift mit der Systemschrift auf den vierfachen
        Platz — bei 200 % lag „Neuen Bogen erstellen" auf 2 136 px, dem dritten
@@ -525,28 +582,13 @@
     .kopfnav-links a { min-width: min(var(--ziel-basis), 44px); font-size: min(var(--t-xs), 16px); }
     .kopfnav-logo { font-size: min(var(--t-s), 18px); }
     .start > p.start-intro { font-size: min(var(--t-l), 20px); }
-    .weiche > .weiche-weg > h2 { font-size: min(var(--t-xl), 28px); }
-    .weiche > .weiche-weg > .hinweis { font-size: min(var(--t-xs), 16px); }
     /* R5-M2 Rest: Auf dem kleinsten Telefon (320 × 568) lag „Neuen Bogen erstellen“ im Feld-Modus
-       bei 606 px, unter dem Bild. Bei niedrigem, schmalem Fenster rücken Einleitung, Weiche und
-       die Beschreibung des ersten Wegs enger; Bedienelemente und Schrift der Knöpfe bleiben. */
+       bei 606 px, unter dem Bild. Bei niedrigem, schmalem Fenster rücken Einleitung, Überschriften und
+       die Zeilen des ersten Abschnitts enger; Bedienelemente und Schrift der Knöpfe bleiben. */
     @media (max-width: 40rem) and (max-height: 40rem) {
       .start > p.start-intro { font-size: min(var(--t-l), 16px); margin-bottom: 0; }
-      .weiche { margin-top: var(--r-2); gap: var(--r-3); }
-      .weiche > .weiche-weg { padding: var(--r-2) var(--r-3); }
-      .weiche > .weiche-weg > h2 { font-size: min(var(--t-xl), 22px); }
-      .weiche > .weiche-weg > .hinweis { font-size: min(var(--t-xs), 14px); margin-bottom: 0; }
-      .weiche > .weiche-weg > .aktionen { padding-top: var(--r-2); }
-    }
-    /* Die Hauptaktion belegt eine eigene Zeile über volle Kartenbreite. Sonst
-       entscheidet die Textlänge über den Umbruch: „Neuen Bogen erstellen" ließ
-       den Nachbarknopf neben sich, „Neuer Einsatz…" nicht — die beiden Wege
-       standen dadurch verschieden gebaut nebeneinander, obwohl sie
-       gleichrangig sind. So beginnt jeder Weg mit derselben Figur.
-       Nur in Zeilenrichtung: schmal ist .aktionen eine Spalte, dort meint
-       flex-basis:100% die HÖHE und bläht den Knopf auf. */
-    @media (min-width: 30.01rem) {
-      .weiche > .weiche-weg > .aktionen > .primaer { flex: 0 0 100%; }
+      .start-titel { font-size: min(var(--t-xl), 22px); margin: var(--r-3) 0 var(--r-1); }
+      .start-liste > .start-zeile { padding: var(--r-1) var(--r-3); }
     }
     /* R4-G6: Bedienelemente zoomen nicht per Doppeltipp. Safari auf dem iPhone
        deutet einen schnellen zweiten Tipp auf einen Knopf ohne
@@ -2147,6 +2189,11 @@
       .entwurf-karte .entwurf-aktionen button, .entwurf-karte > button { width: 100%; white-space: normal; line-height: 1.15; padding-inline: 6px; }
     }
     .entwurf-karte.verdraengt { border-top: var(--strich) solid var(--linie); background: var(--flaeche-2, var(--flaeche)); margin-top: var(--r-3); }
+    /* Der Ausweg ist eine ruhige Zeile unter der Karte, kein zweiter Kasten: Name, Stand, ein Textknopf. */
+    .entwurf-karte.verdraengt:not(.beschaedigt) { border: 0; background: none; margin-top: var(--r-2); padding-block: 0; font-size: var(--t-s); }
+    .entwurf-karte.verdraengt:not(.beschaedigt) button, .start .entwurf-karte .entwurf-aktionen > button.gefahr {
+      border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 0.2em;
+    }
     /* Papierkorb: „Endgültig löschen" steht bewusst abgesetzt unter der Karte,
        mit deutlichem Abstand zum Wiederherstellen in der Kopfzeile. */
     .papierkorb-endgueltig { margin-top: var(--r-4); padding-top: var(--r-3); border-top: var(--strich) solid var(--linie); }
@@ -6037,25 +6084,22 @@
       .karte.schnell-einheit { padding-top: 8px; }
       .schnell-einheit > h2 { font-size: var(--t-l); margin: 0 0 4px; }
     }
-    /* R19-W3, E13, H10, S14, A10, N10: Startseite am Telefon. „Meinen Bogen ausfüllen" und „Bögen sammeln" stehen als zwei Spalten
-       nebeneinander (die Erklärsätze entfallen, „So funktioniert's" erklärt es): „Neuen Bogen erstellen" und „Neue Einsatz-Sammlung…"
-       liegen bei 360 × 640 im ersten Bild. Mit Einsatz steht dessen Karte kompakt darüber, die Offline-Zeile unter den beiden Wegen. */
+    /* R19-W3, E13, H10, S14, A10, N10: Startseite am Telefon. Die Überschriften rücken enger und die Kacheln stehen
+       untereinander in voller Breite, damit „Neuen Bogen erstellen" bei 360 × 640 im ersten Bild liegt; mit Einsatz steht dessen
+       Karte kompakt darüber. */
     @media (max-width: 30rem) {
-      :root:root .weiche { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
-      :root:root .weiche > .weiche-weg { padding: 8px 6px; min-width: 0; }
-      :root:root .weiche > .weiche-weg > h2 { font-size: var(--t-m); margin-bottom: 0; }
-      :root:root .weiche > .weiche-weg > .hinweis { display: none; }
-      :root:root .weiche > .weiche-weg > .aktionen { padding-top: 6px; gap: 8px; margin-top: 0; }
-      :root:root .weiche > .weiche-weg > .aktionen > button, :root:root .weiche > .weiche-weg > .aktionen > .datei-knopf { padding-inline: 4px; font-size: 14px; line-height: 1.2; }
-      main.start { display: flex; flex-direction: column; }
-      main.start > .weiche { order: 1; }
-      main.start > .offline-platz { order: 2; }
-      main.start > .weiche ~ * { order: 3; }
-      main.start > section.start-vorlagen { margin-top: 12px; }
-      main.start > section.start-vorlagen > section.karte { padding: 8px 12px; }
-      main.start > section.start-vorlagen > section.karte > p, main.start > section.start-vorlagen > section.karte > .vorlage-aktionen { margin-block: 2px; font-size: var(--t-xs); line-height: 1.25; }
+      .start-titel { font-size: var(--t-l); margin: var(--r-4) 0 var(--r-1); }
+      .start-kacheln { gap: 8px; }
+      .start-kacheln > button, .start-kacheln > .datei-knopf { flex-basis: 100%; }
+      .meldekopf-band > .meldekopf-link { flex: 1 1 100%; }
+      .start-fach > summary, .start-faecher > .start-fach-knopf, .start-fach > .fach-inhalt { padding-inline: var(--r-3); }
+      .start-fach > summary, .start-faecher > .start-fach-knopf { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--r-3); }
+      .start-faecher .fach-titel, .start-faecher .fach-stand { grid-column: 1; }
+      .start-faecher .fach-ziel { grid-column: 2; grid-row: 1 / span 2; }
+      .start-fach > .fach-inhalt > section.karte { padding: 8px 12px; }
+      .start-fach > .fach-inhalt > section.karte > p, .start-fach > .fach-inhalt > section.karte > .vorlage-aktionen { margin-block: 2px; font-size: var(--t-xs); line-height: 1.25; }
     }
-    main.start > section.start-vorlagen:has(> h2:only-child) { display: none; }
+    .start-fach:has(> .fach-inhalt:empty) { display: none; }
     @media (max-width: 30rem) {
       :root:root .einheit-zeile { padding-inline: 8px; }
       :root:root .einheit-zeile .vorlage-aktionen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -6400,7 +6444,7 @@
         QR-Code ohne Internetverbindung von Gerät zu Gerät übertragen.
       </p>
       <p class="offline-badge">Alle Daten bleiben auf diesem Gerät. Nach dem ersten Laden funktioniert die App auch ohne Netz.</p>
-      <!-- Leerer Platz für den Arbeitsbereich (Weiche, Vorlagen, Einsätze), den
+      <!-- Leerer Platz für den Arbeitsbereich (Abschnitte der Startseite), den
            erst React zeichnet: Er hält den Text darunter unterhalb des
            sichtbaren Ausschnitts, sodass beim Mount nichts im Bild springt. -->
       <div class="start-platzhalter" aria-hidden="true"></div>

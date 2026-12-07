@@ -14,12 +14,12 @@ Funktionalität: Erfassungsbogen erstellen und offline transportieren
     Wenn ich auf "Neuen Bogen erstellen" klicke
     Dann sehe ich den Schritt "1. Einheit"
 
-  # Gesammelt wird seit 2026-11-09 in der eigenen Meldekopf-App: Der zweite
-  # Weg der Startseite verweist dorthin.
-  Szenario: Der Meldekopf-Weg der Startseite führt in die Meldekopf-App
+  # Gesammelt wird seit 2026-11-09 in der eigenen Meldekopf-App: Ein Band
+  # der Startseite verweist dorthin.
+  Szenario: Das Meldekopf-Band der Startseite führt in die Meldekopf-App
     Angenommen ich öffne die App
     Dann sehe ich die Überschrift "Bögen sammeln (Meldekopf)"
-    Und sehe ich den Hinweis "Für Meldeköpfe, Bereitstellungsräume und Zugführer gibt es eine eigene App"
+    Und sehe ich den Hinweis "Für Meldeköpfe, Bereitstellungsräume und Zugführer gibt es die Meldekopf-App"
 
   Szenario: Geteilter Link eines alten Bogens wird geladen und migriert
     Angenommen ich öffne einen geteilten Bogen-Link eines alten Bogens

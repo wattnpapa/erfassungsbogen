@@ -14,6 +14,8 @@ Funktionalität: Vorlagen anlegen, verwalten und mustern
     Dann sehe ich den Hinweis 'Als Vorlage „FGr K Oldenburg“ gespeichert.'
     Wenn ich auf "‹ Startseite" klicke
     Dann sehe ich die Überschrift "Gespeicherte Vorlagen"
+    # Die Karten zum Verwalten stehen im zugeklappten Fach unter „Einrichten und Vorrat“.
+    Wenn ich "Gespeicherte Vorlagen" aufklappe
 
   Szenario: Die gespeicherte Vorlage steht auf der Startseite
     Dann sehe ich die Überschrift "FGr K Oldenburg"

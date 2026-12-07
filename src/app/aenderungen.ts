@@ -22,7 +22,7 @@ export interface Aenderung {
  */
 export const MONATE: Readonly<Record<string, string>> = {
   "2026-12":
-    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto, Scan oder einer PDF einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile der App und auf allen Themenseiten steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar.",
+    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto, Scan oder einer PDF einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile der App und auf allen Themenseiten steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar. Die Startseite ist neu geordnet: weitermachen, neu beginnen, einen vorhandenen Bogen übernehmen, darunter Meldekopf-App und Einrichten.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -36,6 +36,15 @@ export const MONATE: Readonly<Record<string, string>> = {
 };
 
 export const AENDERUNGEN: readonly Aenderung[] = [
+  {
+    datum: "2026-12-07",
+    punkte: [
+      "Die Startseite ist neu geordnet, weil sie vielen zu unübersichtlich war. Statt zweier Spalten mit bis zu dreizehn gleich großen Knöpfen gibt es jetzt Abschnitte in fester Reihenfolge: „Weitermachen“ mit dem offenen Bogen, „Neuen Bogen beginnen“ mit den Vorlagen und dem leeren Bogen als Liste, „Vorhandenen Bogen übernehmen“ mit QR-Code, Datei und Papierbogen. Nur eine Zeile ist farbig gefüllt: die, die man meistens braucht.",
+      "Der Verweis auf die Meldekopf-App ist auf der Startseite ein schmales Band statt einer halben Seite. Liegen noch alte Einsatz-Sammlungen auf dem Gerät, steht das als Zeile darunter; „Aufräumen“ klappt Datensicherung und Löschen auf.",
+      "Gespeicherte Vorlagen, Personalstamm, Absender, der leere Vordruck und „So funktioniert’s“ stehen auf der Startseite unter „Einrichten und Vorrat“. Jede Zeile nennt den Stand, etwa wie viele Vorlagen gespeichert sind, und klappt beim Antippen auf.",
+      "„Bogen schließen“ und „Zuletzt geschlossenen Bogen zurückholen“ sind auf der Startseite ruhige Textknöpfe, damit „Fortsetzen“ als einziger Knopf ins Auge fällt.",
+    ],
+  },
   {
     datum: "2026-12-04",
     punkte: [

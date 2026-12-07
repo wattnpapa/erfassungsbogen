@@ -73,9 +73,9 @@ describe("Stilregeln des Blocks in index.html", () => {
     expect(abschnitt).toMatch(/\.einheit-zeile \.vorlage-aktionen \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 8px; \}/);
   });
 
-  it("stellt die Startseite so, dass beide Hauptwege nebeneinander im ersten Bild stehen", () => {
-    expect(abschnitt).toMatch(/\.weiche \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 8px;/);
-    expect(abschnitt).toMatch(/main\.start > \.weiche \{ order: 1; \}/);
+  it("stellt die Startseite am Telefon enger: Überschriften kleiner, Kacheln in voller Breite", () => {
+    expect(abschnitt).toMatch(/\.start-titel \{ font-size: var\(--t-l\); margin: var\(--r-4\) 0 var\(--r-1\); \}/);
+    expect(abschnitt).toMatch(/\.start-kacheln > button, \.start-kacheln > \.datei-knopf \{ flex-basis: 100%; \}/);
   });
 
 });

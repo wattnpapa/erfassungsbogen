@@ -86,8 +86,7 @@ export function PersonalstammKarte({ stamm, onGeaendert }: {
   }
 
   return (
-    <section className="start-vorlagen personalstamm">
-      <h2>Personalstamm</h2>
+    <section className="start-vorlagen personalstamm" aria-label="Personalstamm">
       {stamm ? (
         <>
           <p>

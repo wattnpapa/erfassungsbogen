@@ -135,6 +135,7 @@ Funktionalität: Bogen übergeben — QR, PDF, Link, CSV
 
   Szenario: Der hinterlegte Absender reist mit zum Empfänger
     Wenn ich auf "‹ Startseite" klicke
+    Und ich "Absender für übergebene Bögen" aufklappe
     Und ich auf "Name/Kontakt hinterlegen…" klicke
     Und ich das Feld "Name" mit "Max Mustermann" fülle
     Und ich das Feld "Telefon" mit "0170 1234567" fülle
@@ -160,4 +161,5 @@ Funktionalität: Bogen übergeben — QR, PDF, Link, CSV
     # Szenario davon ab, was der Browser zuerst abarbeitet.
     Dann sehe ich den Hinweis 'Als Vorlage „FGr K Oldenburg“ gespeichert.'
     Wenn ich auf "‹ Startseite" klicke
+    Und ich "Gespeicherte Vorlagen" aufklappe
     Dann sehe ich die Überschrift "FGr K Oldenburg"

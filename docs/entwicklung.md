@@ -299,9 +299,9 @@ existiert — ein Link auf eine fehlende `id` ist im Browser still kaputt.
 
 Drei Festlegungen, die beim Ändern leicht verlorengehen:
 
-- **Die Leiste trägt Wissen, keine Aktionen.** „Neuen Bogen erstellen",
-  „QR-Code scannen…" und „Neuer Einsatz…" stehen als Weiche mitten auf der
-  Startseite. Dieselben Ziele oben noch einmal wären zwei konkurrierende
+- **Die Leiste trägt Wissen, keine Aktionen.** „Neuen Bogen erstellen" und
+  „QR-Code scannen…" stehen in den Abschnitten der Startseite. Dieselben
+  Ziele oben noch einmal wären zwei konkurrierende
   Bedienelemente für eine Handlung — und in den Arbeitsansichten hieße „Bogen
   erstellen" bei offenem Entwurf: Rückfrage oder Datenverlust. Aus demselben
   Grund gibt es keinen Eintrag „Bogen drucken": Ohne Bogen führt er ins Leere.

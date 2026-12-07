@@ -4,11 +4,11 @@
  *
  * Warum die App sie überhaupt bekommt: Von jeder Themenseite führte ein Klick
  * in die App, umgekehrt lag der einzige Weg zur Anleitung in der Fußzeile —
- * hinter Weiche, Vorlagen, Einsätzen, Absenderkarte und dem erklärenden Text.
+ * hinter den Abschnitten der Startseite und dem erklärenden Text.
  * Wer in der App nicht weiterwusste, fand das HowTo praktisch nicht.
  *
- * Nur Wissen, keine Aktionen: „Neuen Bogen erstellen", „QR-Code scannen…" und
- * „Neuer Einsatz…" bleiben in der Weiche darunter. Begründung in kopfnav.ts.
+ * Nur Wissen, keine Aktionen: „Neuen Bogen erstellen" und „QR-Code scannen…"
+ * bleiben in den Abschnitten darunter. Begründung in kopfnav.ts.
  *
  * Nur im Web-Browser: In der installierten Fassung (Desktop-App, Android, iOS)
  * ist die Themenwelt nicht das, wofür die App geöffnet wurde — dieselbe Weiche

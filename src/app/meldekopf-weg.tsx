@@ -1,11 +1,11 @@
 /**
- * Der zweite Weg der Startseite: „Bögen sammeln (Meldekopf)“. Bis zum 2026-11-09 sammelte diese App selbst
- * (Einsatz-Sammlung, Lagemonitor, Sammel-PDF, Lageblatt); das macht jetzt die eigene Meldekopf-App. Der Abschnitt
- * steht an derselben Stelle wie vorher, damit niemand ihn suchen muss, und verlinkt dorthin.
+ * Der Verweis der Startseite auf die Meldekopf-App: „Bögen sammeln (Meldekopf)“. Bis zum 2026-11-09 sammelte diese
+ * App selbst (Einsatz-Sammlung, Lagemonitor, Sammel-PDF, Lageblatt); das macht jetzt die eigene Meldekopf-App. Der
+ * Abschnitt ist ein Band unter den Wegen des eigenen Bogens: eine Überschrift, ein Satz, ein Knopf.
  *
- * Liegen auf dem Gerät noch Sammlungen aus der Zeit davor (meldekopf-altbestand.ts), sagt er es mit Zahl und
- * bietet beide Wege an: als Datensicherung hinüber (die Meldekopf-App spielt Sicherungen des Erfassungsbogens ein)
- * oder vom Gerät löschen, mit Rückfrage.
+ * Liegen auf dem Gerät noch Sammlungen aus der Zeit davor (meldekopf-altbestand.ts), sagt eine Warnzeile es mit
+ * Zahl. Aufgeklappt bietet sie beide Wege an: als Datensicherung hinüber (die Meldekopf-App spielt Sicherungen des
+ * Erfassungsbogens ein) oder vom Gerät löschen, mit Rückfrage.
  */
 
 import { useState } from "react";
@@ -16,7 +16,7 @@ import { blobAlsDownload } from "./hilfen";
 import { istNativ, textTeilen } from "./nativ";
 import { frageJaNein } from "./dialoge";
 
-export function MeldekopfWeg({ erststartHinweis }: { erststartHinweis?: React.ReactNode }) {
+export function MeldekopfWeg() {
   const [altbestand, setAltbestand] = useState<Altbestand | null>(() => altbestandLesen());
   const [quittung, setQuittung] = useState("");
   const [fehler, setFehler] = useState("");
@@ -58,34 +58,35 @@ export function MeldekopfWeg({ erststartHinweis }: { erststartHinweis?: React.Re
   }
 
   return (
-    <section className="weiche-weg" aria-labelledby="weg-meldekopf">
-      <h2 id="weg-meldekopf">Bögen sammeln (Meldekopf)</h2>
-      <p className="hinweis">
-        Für Meldeköpfe, Bereitstellungsräume und Zugführer gibt es eine eigene App: eintreffende Bögen sammeln,
-        Stärke und Sofortbedarf zählen, Lagemonitor, Sammel-PDF und Lageblatt. Sie liest die QR-Codes, Links und
-        PDF-Dateien dieses Bogens.
-      </p>
-      <div className="aktionen">
-        <a className="datei-knopf primaer meldekopf-link" href={MELDEKOPF_URL} target="_blank" rel="noopener noreferrer">
-          Meldekopf-App öffnen ↗
-        </a>
+    <section className="meldekopf-band" aria-labelledby="weg-meldekopf">
+      <div className="band-text">
+        <h2 id="weg-meldekopf">Bögen sammeln (Meldekopf)</h2>
+        <p className="hinweis">
+          Für Meldeköpfe, Bereitstellungsräume und Zugführer gibt es die Meldekopf-App: Stärke und Sofortbedarf zählen,
+          Lagemonitor, Sammel-PDF und Lageblatt. Sie liest die QR-Codes, Links und PDF-Dateien dieses Bogens.
+        </p>
       </div>
+      <a className="datei-knopf meldekopf-link" href={MELDEKOPF_URL} target="_blank" rel="noopener noreferrer">
+        Meldekopf-App öffnen ↗
+      </a>
       {altbestand && (
-        <div className="meldekopf-altbestand" role="status">
-          <p className="hinweis warnung-text">
-            Auf diesem Gerät liegen noch {altbestandText(altbestand)} aus der Zeit, als diese App selbst sammelte. Hier
-            lassen sie sich nicht mehr öffnen. In die Meldekopf-App kommen sie über eine Datensicherung: hier erstellen,
-            dort unter „Daten“ einspielen. Die Datenschutzfrist von 90 Tagen gilt weiter.
+        <details className="meldekopf-altbestand">
+          <summary>
+            <span className="warnung-text">Auf diesem Gerät liegen noch {altbestandText(altbestand)} aus der Zeit, als diese App selbst sammelte.</span>
+            <span className="fach-ziel" aria-hidden="true">Aufräumen ›</span>
+          </summary>
+          <p className="hinweis">
+            Hier lassen sie sich nicht mehr öffnen. In die Meldekopf-App kommen sie über eine Datensicherung: hier
+            erstellen, dort unter „Daten“ einspielen. Die Datenschutzfrist von 90 Tagen gilt weiter.
           </p>
           <div className="aktionen">
             <button type="button" onClick={() => void sichern()}>Datensicherung erstellen…</button>
             <button type="button" className="gefahr" onClick={() => void loeschen()}>Sammlungen von diesem Gerät löschen…</button>
           </div>
-        </div>
+        </details>
       )}
       {quittung && <p className="hinweis" role="status">{quittung}</p>}
       {fehler && <p className="fehler" role="alert">{fehler}</p>}
-      {erststartHinweis}
     </section>
   );
 }

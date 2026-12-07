@@ -79,7 +79,8 @@ Funktionalität: Darstellung, Datensicherung und Auskunft
     Dann sehe ich den Dialog "Sicherung eingespielt"
     Wenn ich im Dialog auf "Neu laden" klicke
     Dann sehe ich die Überschrift "Gespeicherte Vorlagen"
-    Und sehe ich die Überschrift "FGr K Oldenburg"
+    Wenn ich "Gespeicherte Vorlagen" aufklappe
+    Dann sehe ich die Überschrift "FGr K Oldenburg"
 
   Szenario: Ohne Netz startet die App weiter
     Angenommen ich öffne die App

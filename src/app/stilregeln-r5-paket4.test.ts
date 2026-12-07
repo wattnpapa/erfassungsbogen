@@ -9,10 +9,11 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(new URL("../../index.html", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("Restpunkte der Layout-Regeln (Paket 4)", () => {
-  it("R5-M2: bei niedrigem, schmalem Fenster rücken Einleitung und Weiche der Startseite enger", () => {
+  it("R5-M2: bei niedrigem, schmalem Fenster rücken Einleitung und Abschnitte der Startseite enger", () => {
     const m = /@media \(max-width: 40rem\) and \(max-height: 40rem\) \{([\s\S]*?)\n    \}/.exec(css)?.[1] ?? "";
     expect(m).toMatch(/\.start > p\.start-intro \{[^}]*font-size:\s*min\(var\(--t-l\), 16px\)/);
-    expect(m).toMatch(/\.weiche > \.weiche-weg \{[^}]*padding:/);
+    expect(m).toMatch(/\.start-titel \{[^}]*margin:/);
+    expect(m).toMatch(/\.start-liste > \.start-zeile \{[^}]*padding:/);
   });
 
   it("R5-G6: in Schritt 3 sind die Abstände vor der ersten Wahl bei niedrigem Querformat gedeckelt", () => {

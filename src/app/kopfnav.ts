@@ -17,8 +17,8 @@
  * fehl, sobald der Block veraltet ist.
  *
  * Die Leiste trägt bewusst NUR Wissen, keine App-Aktionen: „Neuen Bogen
- * erstellen", „QR-Code scannen…" und „Neuer Einsatz…" stehen als Weiche mitten
- * auf der Startseite (app.tsx). Dieselben Ziele oben noch einmal als Links
+ * erstellen" und „QR-Code scannen…" stehen in den Abschnitten der
+ * Startseite (app.tsx). Dieselben Ziele oben noch einmal als Links
  * hieße zwei konkurrierende Bedienelemente für eine Handlung — und in den
  * Arbeitsansichten „Bogen erstellen" anzubieten, während ein Entwurf offen
  * ist, ist eine Rückfrage oder ein Datenverlust.
