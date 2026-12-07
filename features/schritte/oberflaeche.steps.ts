@@ -395,6 +395,9 @@ const HELLIGKEITS_PRUEFUNG = `(() => {
   const maengel = [];
   for (const el of document.querySelectorAll("#app *")) {
     if (!(el instanceof HTMLElement) || el.offsetParent === null) continue;
+    // Inhalt eines zugeklappten <details> wird nicht gezeichnet (content-visibility: hidden), hat aber ein
+    // offsetParent. Farbübergänge laufen dort nicht ab: Ein Knopf trüge nach dem Moduswechsel noch die alte Farbe.
+    if (typeof el.checkVisibility === "function" && !el.checkVisibility()) continue;
     // Nur Elemente mit eigenem Text; Container erben ihre Farbe ohnehin.
     const eigen = Array.from(el.childNodes)
       .filter((k) => k.nodeType === 3)

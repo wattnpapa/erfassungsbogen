@@ -38,6 +38,8 @@ Funktionalität: Darstellung, Datensicherung und Auskunft
   Szenario: Feld und Nacht bleiben auch mit Android-Anmutung lesbar
     Angenommen die App sich als Android-App zeigt
     Und ich öffne die App
+    # Das Fach steht offen, damit auch sein Inhalt (Verweis-Knopf, Hinweistext) geprüft wird.
+    Und ich "Absender für übergebene Bögen" aufklappe
     Wenn ich den Anzeigemodus "Feld" wähle
     Dann hebt sich jeder Text von seiner Fläche ab
     Wenn ich den Anzeigemodus "Nacht" wähle
