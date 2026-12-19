@@ -369,7 +369,7 @@ Prozessen.
         frage: "Ist der Einheiten-Erfassungsbogen ein offizielles Angebot des THW?",
         anker: "kein-amtliches-angebot",
         antwort: `<p>
-Nein. Es ist ein privates, ehrenamtliches Projekt ohne amtlichen Charakter —
+Nein. Es ist ein unabhängiges Projekt von Johannes Rudolph ohne amtlichen Charakter —
 weder vom THW noch von einer Feuerwehr, einer Hilfsorganisation oder einer
 Behörde. Maßgeblich sind die geltenden Dienstvorschriften und die
 Festlegungen der eigenen Organisation.
@@ -399,7 +399,7 @@ der Wege steht unter <a href="./papier-oder-digital.html">Papier oder digital?</
       {
         frage: "Was kostet die App und wer pflegt sie?",
         anker: "kosten",
-        antwort: kosten("Nichts.", " Entwickelt wird sie ehrenamtlich, neben dem eigenen Dienst."),
+        antwort: kosten("Nichts.", " Entwickelt wird sie von Johannes Rudolph als unabhängiges Open-Source-Projekt; Dienstleistungen rund um die App werden gesondert vereinbart."),
       },
     ],
   },
@@ -434,7 +434,7 @@ Einen Server, an den deine Daten fließen, gibt es bewusst nicht.
       {
         frage: "Was kostet die App und wer pflegt sie?",
         anker: "kosten",
-        antwort: kosten("Nichts.", " Entwickelt wird sie ehrenamtlich, neben dem eigenen Dienst."),
+        antwort: kosten("Nichts.", " Entwickelt wird sie von Johannes Rudolph als unabhängiges Open-Source-Projekt; Dienstleistungen rund um die App werden gesondert vereinbart."),
       },
     ],
   },

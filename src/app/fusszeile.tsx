@@ -65,6 +65,7 @@ function KaffeeBadge() {
 // wo ein relativer Pfad auf das mitgelieferte Bundle statt auf die Seite zeigt.
 const ANLEITUNG = "https://erfassungsbogen.app/anleitung.html";
 const VORLAGE = "https://erfassungsbogen.app/vorlage.html";
+const DIENSTLEISTUNGEN = "https://erfassungsbogen.app/dienstleistungen.html";
 
 /** Schmales Telefon (R19-M15): Lange Dialoge klappen ihre Erklärungen ein. */
 const engeAnzeige = () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 30rem)").matches;
@@ -107,6 +108,14 @@ function Impressumsdialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElemen
       <p>E-Mail: <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a></p>
       <p><strong>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</strong></p>
       <p>Johannes Rudolph</p>
+      <p><strong>Zum Angebot</strong></p>
+      <p>
+        Der Einheiten-Erfassungsbogen ist ein unabhängiges Open-Source-Projekt von
+        Johannes Rudolph und steht unter der EUPL-1.2 kostenfrei zur Verfügung. Gewerbliche{" "}
+        <a href={DIENSTLEISTUNGEN} target="_blank" rel="noopener noreferrer">Dienstleistungen</a>{" "}
+        rund um die Anwendung werden gesondert vereinbart; die Nutzung der freien
+        Software setzt keinen Vertrag voraus.
+      </p>
     </Dialog>
   );
 }
@@ -636,6 +645,7 @@ export function Fusszeile({ onBogenOeffnen, kompakt = false, offlineHinweis }: {
           <button type="button" className="link" onClick={() => void aenderungen.oeffnen()}>Was ist neu</button>
           <a href={`mailto:${KONTAKT}`}>Kontakt</a>
           <a href={REPO} target="_blank" rel="noopener noreferrer">Open Source auf GitHub</a>
+          <a href={DIENSTLEISTUNGEN} target="_blank" rel="noopener noreferrer">Dienstleistungen</a>
         </nav>
         {/* Registerentscheidung der Oberfläche: Du — wie an allen anderen
             Stellen (Absenderkarte, Hinweise); ein einzelnes „Sie" wirkte hier

@@ -24,8 +24,8 @@ const OHNE_META = new Set(["404.html"]);
 const INHALTSSEITEN = SEITEN.filter((d) => !OHNE_META.has(d));
 
 /**
- * Seiten, die nicht werben: das Verzeichnis, die Rechtstexte, der technische
- * Nachweis und die Fehlerseite. Alles Übrige sind Organisations- und
+ * Seiten, die nicht für die App werben: das Verzeichnis, die Rechtstexte, der
+ * technische Nachweis, die Dienstleistungen und die Fehlerseite. Alles Übrige sind Organisations- und
  * Anwendungsfall-Seiten, die einem Besucher mehr als eine Gelegenheit zum
  * Handeln geben müssen — genau ein Knopf im ersten Drittel liegt auf dem Handy
  * unter der Falz, und danach folgen bis zu 5.900 px ohne jedes Angebot
@@ -37,6 +37,9 @@ const OHNE_WERBUNG = new Set([
   "impressum.html",
   "datenschutz.html",
   "open-source-datenschutz.html",
+  // Wirbt nicht für die App, sondern beschreibt gesondert zu vereinbarende
+  // Dienstleistungen; ihr einziger Knopf ist die Anfrage per E-Mail.
+  "dienstleistungen.html",
 ]);
 const PERSUADE = SEITEN.filter((d) => !OHNE_WERBUNG.has(d));
 
@@ -393,6 +396,7 @@ describe("Content-Seiten unter public/", () => {
     "./open-source-datenschutz.html",
     "./datenschutz.html",
     "./autor.html",
+    "./dienstleistungen.html",
     "./impressum.html",
   ];
 

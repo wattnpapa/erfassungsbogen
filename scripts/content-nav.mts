@@ -112,6 +112,7 @@ const FUSSNAV: FussGruppe[] = [
       { href: "./open-source-datenschutz.html", label: "Open Source und Datenschutz" },
       { href: "./datenschutz.html", label: "Datenschutz" },
       { href: "./autor.html", label: "Über den Autor" },
+      { href: "./dienstleistungen.html", label: "Dienstleistungen" },
       { href: "./impressum.html", label: "Impressum" },
     ],
   },

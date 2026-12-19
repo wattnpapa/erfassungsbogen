@@ -38,7 +38,7 @@ export const ZUSATZ_DATEI = "offline-zusatz.json";
 export const ZUSATZ_CACHE = "eeb-zusatz";
 
 /** Seiten, die die App selbst verlinkt oder die offline zur Hand sein müssen. */
-const KERN_SEITEN = new Set(["index.html", "anleitung.html", "vorlage.html", "datenschutz.html", "impressum.html", "404.html"]);
+const KERN_SEITEN = new Set(["index.html", "anleitung.html", "vorlage.html", "datenschutz.html", "impressum.html", "dienstleistungen.html", "404.html"]);
 
 /**
  * Gar nicht vorab laden: die rund 3.500 Bögen „alle Einheiten aller

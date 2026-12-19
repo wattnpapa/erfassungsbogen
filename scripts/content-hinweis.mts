@@ -37,7 +37,7 @@ const AUSGENOMMEN = new Set(["404.html"]);
  */
 const HINWEIS_HTML = `<!-- HINWEIS:START -->
       <p class="marken-hinweis">
-        Der Einheiten-Erfassungsbogen ist ein unabhängiges, privates Projekt.
+        Der Einheiten-Erfassungsbogen ist ein unabhängiges Projekt von Johannes Rudolph.
         Es besteht keine Zusammenarbeit mit den hier genannten Organisationen
         und Behörden und keine Unterstützung durch sie. Namen, Logos und Marken
         gehören ihren jeweiligen Inhabern und werden ausschließlich zur

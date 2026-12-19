@@ -51,8 +51,8 @@ aber nicht nötig.
 
 ## Ablauf
 
-Das Projekt wird ehrenamtlich neben dem Hauptberuf betreut, feste Reaktionszeiten
-gibt es deshalb nicht. Angestrebt sind:
+Für das frei verfügbare Projekt gibt es keine festen Reaktionszeiten; verbindliche
+Fristen sind nur Gegenstand eines gesonderten Pflegevertrags. Angestrebt sind:
 
 - Eingangsbestätigung innerhalb von 7 Tagen.
 - Einschätzung, ob und wie die Meldung behoben wird, innerhalb von 30 Tagen.

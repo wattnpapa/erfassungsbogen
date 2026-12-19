@@ -37,6 +37,13 @@ export const MONATE: Readonly<Record<string, string>> = {
 
 export const AENDERUNGEN: readonly Aenderung[] = [
   {
+    datum: "2026-12-19",
+    punkte: [
+      "Neu ist die Seite „Dienstleistungen“, erreichbar über die Fußzeile: Behörden, Organisationen und Unternehmen können Einführung, Pflege, Weiterentwicklung und Schulung gesondert beauftragen. Die App selbst bleibt kostenlos und freie Software; wer sie nutzt, braucht dafür keinen Vertrag.",
+      "Impressum, Datenschutzerklärung und die Seite über den Autor nennen das Angebot nicht mehr „privat, nicht gewerblich“ und sagen, was mit einer E-Mail an den Entwickler geschieht.",
+    ],
+  },
+  {
     datum: "2026-12-07",
     punkte: [
       "Die Startseite ist neu geordnet, weil sie vielen zu unübersichtlich war. Statt zweier Spalten mit bis zu dreizehn gleich großen Knöpfen gibt es jetzt Abschnitte in fester Reihenfolge: „Weitermachen“ mit dem offenen Bogen, „Neuen Bogen beginnen“ mit den Vorlagen und dem leeren Bogen als Liste, „Vorhandenen Bogen übernehmen“ mit QR-Code, Datei und Papierbogen. Nur eine Zeile ist farbig gefüllt: die, die man meistens braucht.",

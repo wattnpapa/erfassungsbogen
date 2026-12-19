@@ -989,7 +989,7 @@ Neuladen" in `features/uebergabe.feature`).
 
 | Klasse | Inhalt | Ablage |
 | --- | --- | --- |
-| Kern | App-Shell, alle JS-Bausteine einschließlich PDF, QR-Decoder, Landesvorlagen, Zeichensammlung und Änderungsverlauf, Schrift, Bilder, Blanko-Vordruck und die von der App verlinkten Seiten (`index.html`, `anleitung.html`, `vorlage.html`, `datenschutz.html`, `impressum.html`, `404.html`) | Workbox-Precache; Bedingung für „offline bereit" |
+| Kern | App-Shell, alle JS-Bausteine einschließlich PDF, QR-Decoder, Landesvorlagen, Zeichensammlung und Änderungsverlauf, Schrift, Bilder, Blanko-Vordruck und die von der App verlinkten Seiten (`index.html`, `anleitung.html`, `vorlage.html`, `datenschutz.html`, `impressum.html`, `dienstleistungen.html`, `404.html`) | Workbox-Precache; Bedingung für „offline bereit" |
 | Zusatzstufe (`istZusatz`) | Übungsbögen (ohne die der dritten Klasse), Themen- und Länderseiten, Fotos und Bildschirmfotos der Themenseiten (nur WebP), dazu die Texterkennung für Papierbögen (Rechenkern mit SIMD, Worker, Sprachmodell; zusammen rund 6 MB, `CacheFirst` ohne Abgleich des `Vary`-Kopfes) und pdf.js für PDF-Dateien (`assets/scan-pdfjs-*.js`, rund 1,7 MB, `CacheFirst`; die beiden Bild-Entpacker unter `pdf/`, knapp 0,5 MB, `StaleWhileRevalidate`) | Der Build schreibt die Liste nach `offline-zusatz.json`; die Startseite lädt sie nach der Aktivierung nach (`src/app/offline-vorrat.ts`), der Service Worker legt sie über Laufzeit-Routen in den Cache `eeb-zusatz` (höchstens 1500 Einträge; Übungsbögen `CacheFirst`, Seiten und Fotos `StaleWhileRevalidate`, die Liste selbst `NetworkFirst` mit 1 s Zeitgrenze) |
 | Nur auf Abruf (`istNurAufAbruf`) | Die 3 599 Übungsbögen aller THW-Ortsverbände (`assets/ov-*.json`, zusammen gut 9 MB), die 1 462 Bögen realer Wachen in Niedersachsen (`assets/wache-*.json`) der Worker der Sammel-PDF (`assets/pdf-sammel-worker-*.js`) und der Rechenkern der Texterkennung ohne SIMD (`assets/tesseract-core-lstm.wasm-*.js`, rund 4 MB, nur für alte Geräte; er liegt nach dem ersten Abruf in `eeb-zusatz`) | Weder Kern noch Zusatzstufe. Ein Bogen kommt beim ersten Öffnen aus dem Netz und bleibt dann über eine `CacheFirst`-Route im eigenen Laufzeit-Cache `eeb-ov-beispiele` (höchstens 4000 Einträge), getrennt von `eeb-zusatz`, damit viele geöffnete OV-Bögen dort nichts verdrängen |
 
@@ -1667,7 +1667,7 @@ bleiben auf diesem Gerät".
 | Blanko-Vordruck (`public/downloads/einheiten-erfassungsbogen-blanko.pdf`) | `npm run blanko-pdf` | Liegt fertig im Repo, aus derselben Dokumentdefinition wie jede Bogen-PDF; ein Test vergleicht byte-genau. |
 | Übungsbögen (`examples/`), Suchindex (`src/app/beispiele-suchindex.json`), Ordnerlisten | `npm run beispiele…`, `npm run beispiele:suchindex` | Erzeugt und eingecheckt, nicht im Build; die Generatoren sind die Quelle. |
 | VBA-Vokabular (`vendor/eeb-format/ports/vba/m_digitalerEEBVokabular.bas`) | `npm run vokabular:excel-vba` | Aus `bos-vokabulare` erzeugt und im Format-Repo committet; `ci.yml` prüft mit `--pruefen`, dass das Modul zum Vokabular passt. |
-| Themenseiten: Stil, Navigation, Hinweise | `npm run content-stil`, `content-nav` und weitere `content-*`-Skripte | Die 36 statischen Seiten teilen Stilblock und Bausteine aus je einer Vorlage (`scripts/content-stil.mts`). |
+| Themenseiten: Stil, Navigation, Hinweise | `npm run content-stil`, `content-nav` und weitere `content-*`-Skripte | Die 37 statischen Seiten teilen Stilblock und Bausteine aus je einer Vorlage (`scripts/content-stil.mts`). |
 
 ### 8.8 Fehler- und Ausnahmebehandlung
 

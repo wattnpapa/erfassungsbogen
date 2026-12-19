@@ -106,6 +106,22 @@ Alle Downloads unter
 Die Desktop-App funktioniert komplett offline und hält sich selbst aktuell:
 Updates werden im Hintergrund geladen und nach Bestätigung installiert.
 
+## Kommerzielle Dienstleistungen
+
+Die Software steht unter der EUPL-1.2 und darf im Rahmen dieser Lizenz frei genutzt,
+verändert und weitergegeben werden. Unabhängig davon bietet Johannes Rudolph Behörden,
+Organisationen und Unternehmen gewerbliche Dienstleistungen rund um die Anwendung an:
+Einführung und Beratung, Softwarepflege, individuelle Weiterentwicklung, Schulung,
+Bereitstellung und Dokumentation. Sie werden einzeln vereinbart und ändern nichts an den
+Rechten aus der Lizenz. Die Nutzung der frei verfügbaren Software setzt keinen
+Dienstleistungsvertrag voraus.
+
+Einzelheiten und Kontakt: [erfassungsbogen.app/dienstleistungen.html](https://erfassungsbogen.app/dienstleistungen.html)
+
+Davon zu trennen ist die freiwillige Unterstützung über
+[Buy Me a Coffee](https://buymeacoffee.com/wattnpapa): Sie ist eine Zuwendung ohne
+Gegenleistung und begründet keinen Anspruch auf Unterstützung oder Fristen.
+
 ## Lizenz
 
 Freie Software unter [EUPL-1.2](LICENSE) — Europäische Union Public Licence
