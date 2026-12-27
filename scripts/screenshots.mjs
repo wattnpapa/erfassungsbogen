@@ -10,12 +10,15 @@
  *
  * Dazu kommen keyword-benannte Aufnahmen für die Landingpages (thw.html,
  * meldekopf.html …): Statt der leeren Startseite zeigen sie die App bei der
- * Arbeit — ausgefüllter Bogen, Einsatz-Sammlung mit Stärke-Summen, QR-Übergabe.
+ * Arbeit — ausgefüllter Bogen und QR-Übergabe. Die Einsatz-Sammlung
+ * (meldekopf-einsatz-sammlung.png) gehört zur Meldekopf-App und entsteht nicht hier.
  * Der App-Zustand entsteht über localStorage-Seeds aus den Übungsbögen in
  * examples/ plus wenige UI-Klicks. Diese Bilder gehören NICHT ins Manifest.
  *
  * Startet selbst einen Vite-Dev-Server, sofern nicht EEB_BASE_URL auf einen
  * laufenden zeigt (gleiche Regel wie in den E2E-Tests, features/support/haken.ts).
+ * Für die veröffentlichten Bilder: `npm run build`, `npx vite preview --port 5400`
+ * und EEB_BASE_URL=http://localhost:5400 setzen.
  */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -53,9 +56,11 @@ function heuteEebDatum() {
  */
 async function beispielBogen(pfad) {
   const bogen = JSON.parse(await readFile(new URL(`../examples/${pfad}`, import.meta.url), "utf8"));
-  // Die Beispiele tragen „Übung"; als Übungsmeldungen zählte die Einsatz-
-  // Sammlung auf der Aufnahme 0 Einheiten, und jeder Bogen trug das Übungsband.
+  // Die Beispiele tragen „Übung"; jeder Bogen trüge sonst das Übungsband.
   bogen.uebung = false;
+  // Stand auf jetzt: Ohne Übungskennzeichen gilt die Datenschutzfrist, und die App
+  // anonymisierte den Bogen beim Laden, samt Warnband quer über die Aufnahme.
+  bogen.stand = Math.floor((Date.now() - Date.UTC(2020, 0, 1)) / 60_000);
   if (bogen.einsatz && typeof bogen.einsatz.zeitraumVon === "number") {
     const dauer = Math.max(0, (bogen.einsatz.zeitraumBis ?? bogen.einsatz.zeitraumVon) - bogen.einsatz.zeitraumVon);
     bogen.einsatz.zeitraumVon = heuteEebDatum();
@@ -67,33 +72,6 @@ async function beispielBogen(pfad) {
 /** localStorage-Seed: Bogen als automatisch gesicherter Entwurf (entwurf.ts). */
 function entwurfSeed(bogen) {
   return { "eeb.entwurf.v1": JSON.stringify({ gespeichert: Date.now(), bogen }) };
-}
-
-/**
- * localStorage-Seed: eine Einsatz-Sammlung (einsaetze.ts) mit den übergebenen
- * Bögen als bereits gescannte Meldungen. Eintrags-ID und Einheiten-Fingerabdruck
- * müssen nur eindeutig sein — die App berechnet beide sonst inhaltsbasiert,
- * für die Aufnahme reicht ein stabiler Platzhalter je Bogen.
- */
-function einsatzSeed(name, ort, boegen) {
-  const jetzt = Date.now();
-  const sammlung = {
-    id: "seed-einsatz",
-    name,
-    art: 0, // EinsatzArt.EINSATZ
-    ort,
-    angelegt: jetzt - 90 * 60_000,
-    geaendert: jetzt,
-    eintraege: boegen.map((bogen, i) => ({
-      id: `seed-${i}`,
-      einheitSchluessel: `seed-${i}`,
-      empfangenAm: jetzt - (boegen.length - i) * 11 * 60_000,
-      quelle: "scan",
-      status: 0, // MeldeStatus.ANWESEND
-      bogen,
-    })),
-  };
-  return { "eeb.einsaetze.v1": JSON.stringify([sammlung]) };
 }
 
 /**
@@ -165,24 +143,6 @@ const SEO_AUFNAHMEN = [
     aktion: entwurfFortsetzen,
   },
   {
-    // Einsatz-Sammlung des Meldekopfs: mehrere gescannte Einheiten
-    // verschiedener Organisationen mit Stärke- und Bedarfssummen.
-    datei: "meldekopf-einsatz-sammlung.png",
-    ...BREIT,
-    seed: async () =>
-      einsatzSeed("Sturmtief Quirin", "Albstadt", [
-        await beispielBogen("thw/ortsverbaende/lv-baden-wuerttemberg/rst-tuebingen/ov-albstadt/ov-albstadt-01-1-tz-ztr-tz.json"),
-        await beispielBogen("thw/ortsverbaende/lv-baden-wuerttemberg/rst-biberach/ov-ulm/ov-ulm-02-1-tz-b.json"),
-        await beispielBogen("katastrophenschutz/sachsen/loeschgruppe-loeschzug-retten-kamenz.json"),
-        await beispielBogen("dlrg/wrz-mittelbaden-bootsgruppe.json"),
-        await beispielBogen("katastrophenschutz/sachsen/sanitaetsgruppe-einsatzzug-goerlitz.json"),
-      ]),
-    aktion: async (seite) => {
-      await seite.getByRole("button", { name: "Öffnen", exact: true }).click();
-      await seite.locator(".staerke-leiste").waitFor();
-    },
-  },
-  {
     // QR-Anzeige eines Bogens: der Offline-Transport, das Kernversprechen der
     // App. Bewusst ein kleiner Bogen, damit ein einzelner Code entsteht.
     datei: "qr-code-uebergabe.png",
@@ -233,6 +193,12 @@ try {
     }
     const seite = await kontext.newPage();
     await seite.goto(`${BASIS_URL}/`, { waitUntil: "networkidle" });
+    // Gegen einen fertigen Build (EEB_BASE_URL auf „vite preview") lädt der Offline-Vorrat
+    // wirklich: abwarten, damit die Zusage im Bild steht und nicht der Ladehinweis. Der
+    // Dev-Server hat keinen Service-Worker, dort bliebe er stehen.
+    if (process.env.EEB_BASE_URL && !seed) {
+      await seite.locator(".offline-laedt").waitFor({ state: "detached", timeout: 60_000 });
+    }
     await aktion?.(seite);
     // Die Einblend-Bewegungen (Speicherzeile, Rückmeldungen) laufen rund
     // 200 ms; ohne Warten hielt die Aufnahme sie halb durchsichtig fest — die

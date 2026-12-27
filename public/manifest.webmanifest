@@ -23,7 +23,7 @@
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Startseite: neuen Bogen erstellen, QR-Code scannen oder eine Einsatz-Sammlung anlegen"
+      "label": "Startseite: neuen Bogen erstellen, QR-Code scannen, Datei laden oder Papierbogen einlesen"
     },
     {
       "src": "screenshots/start-schmal.png",
