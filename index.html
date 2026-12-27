@@ -310,17 +310,17 @@
       --schrift: "Archivo Variable", Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --schrift-daten: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-      /* Sechs Grade, jeder mit genau einer Aufgabe. Der Fließtext steht auf
-         1rem: 15 px waren am Schreibtisch elegant und draußen zu klein —
-         der Feld-Modus musste die ganze Seite auf 112 % heben, um das
-         wieder einzuholen. Die Rolle heißt jetzt, was sie ist, und der
-         Feld-Modus korrigiert nur noch die beiden kleinsten Grade. */
-      --t-xs:  0.8125rem; /* gesperrte Versalzeile, Fußzeile, Etiketten */
-      --t-s:   0.875rem;  /* Nebentext, Tabellen, Kartenfußnoten */
-      --t-m:   1rem;      /* Fließtext, Eingaben, h4 */
-      --t-l:   1.125rem;  /* Einleitung, Eintragstitel, h3 */
-      --t-xl:  1.375rem;  /* h2, Zählwerte im Stepper */
-      --t-2xl: 1.75rem;   /* h1 */
+      /* Vier Grade: 14, 16, 24, 32 px. Sechs Rollennamen zeigen darauf, damit
+         Bauteile weiter nach Aufgabe greifen; 13 neben 14 und 16 neben 18 px
+         waren zwei Größen für dieselbe Stufe. Was sich innerhalb eines
+         Grades unterscheidet, unterscheidet sich im Gewicht. Der
+         Feld-Modus korrigiert nur den kleinsten Grad. */
+      --t-xs:  0.875rem; /* gesperrte Versalzeile, Fußzeile, Etiketten */
+      --t-s:   0.875rem; /* Nebentext, Tabellen, Kartenfußnoten */
+      --t-m:   1rem;     /* Fließtext, Eingaben, h4 */
+      --t-l:   1rem;     /* Einleitung, Eintragstitel, h3 */
+      --t-xl:  1.5rem;   /* h2, Zählwerte im Stepper */
+      --t-2xl: 2rem;     /* h1 */
       /* Die Zählwert-Figur: die Stärke — die eine Zahl, wegen der der Bogen
          gelesen wird. Sie steht in der Übersicht wie in der Einsatz-Sammlung
          im selben Grad, sonst liest sich dieselbe Auskunft zweimal anders. */
@@ -2026,53 +2026,6 @@
     img.einheit-avatar.gross { height: 3.4rem; }
     .einheit-kopf { display: flex; align-items: center; gap: 0.9rem; }
     .einheit-kopf > div { min-width: 0; }
-    /* Kopf der Gesamtübersicht: welche Einheit, wie stark. Das ist die Auskunft,
-       die am Meldekopf zuerst gebraucht wird — sie stand bisher als Fließtext
-       unter vier Knöpfen und war damit das Leiseste auf der Seite. Jetzt trägt
-       sie den Kartenkopf: Name als Zeilentitel, die Stärke dicktengleich und
-       groß wie die Zählwerte der Einsatz-Sammlung, damit dieselbe Zahl überall
-       gleich aussieht. */
-    .einheit-kopf.leitzeile { gap: var(--r-4); margin: var(--r-4) 0 var(--r-3); }
-    .einheit-kopf.leitzeile img.einheit-avatar { height: 4.2rem; }
-    .einheit-kopf.leitzeile .einheit-name {
-      margin: 0; font-size: var(--t-l); font-weight: 700; line-height: 1.25;
-      letter-spacing: -0.01em; overflow-wrap: break-word;
-    }
-    .einheit-kopf.leitzeile .einheit-staerke {
-      margin: var(--r-1) 0 0; display: flex; flex-wrap: wrap;
-      align-items: baseline; gap: 0.15rem var(--r-5); font-size: var(--t-s); color: var(--text-2);
-    }
-    .einheit-kopf.leitzeile .einheit-staerke strong {
-      font-family: var(--schrift-daten); font-size: var(--t-zahl); line-height: 1.05;
-      font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
-      color: var(--text);
-      /* „0 / 2 / 6 / 8" ist eine Angabe, kein Satz: sie soll nicht zwischen
-         zwei Zahlen umbrechen. Statt der Zahl gibt die Zeile nach — siehe die
-         Ausnahme für schmale Fenster weiter unten. Kein nowrap mehr: als
-         Flex-Kind rutscht die Angabe ohnehin erst in eine eigene Zeile, bevor
-         sie in sich umbricht; umbrechen muss sie nur noch, wenn sie auch allein
-         breiter wäre als die Karte. Das geschah bei 200 % Systemschrift —
-         mit nowrap wurde die Seite dann 466 px breit, das Gerät hat 360
-         (Audit Runde 2, R2-M1). balance teilt dann „0 / 2 / 6 / 8" in zwei
-         gleiche Hälften statt eine einzelne Zahl nach unten zu schieben. */
-      text-wrap: balance;
-    }
-    /* Auf dem Telefon teilt sich das taktische Zeichen die Zeile nicht mehr mit
-       der Zahl: Name und Stärke bekommen die volle Kartenbreite, sonst passt die
-       ungebrochene Angabe im Feld-Modus nicht mehr hinein. */
-    @media (max-width: 30rem) {
-      .einheit-kopf.leitzeile { flex-wrap: wrap; }
-      .einheit-kopf.leitzeile > div { flex: 1 1 100%; }
-    }
-    /* Unterhalb der Telefonbreite — kleines Gerät, hochgestellte Textgröße,
-       200-%-Zoom — reicht auch die volle Kartenbreite für die ungebrochene
-       Angabe nicht mehr. Dann gibt der Grad nach, nicht die Zahl: `min()`
-       bindet ihn an die Fensterbreite, statt ihn an einer weiteren festen
-       Stufe abzuschneiden. Ab 352 px greift wieder allein `--t-zahl`, die
-       Telefondarstellung bleibt also unverändert. */
-    @media (max-width: 22rem) {
-      .einheit-kopf.leitzeile .einheit-staerke strong { font-size: min(var(--t-zahl), 6.5vw); }
-    }
     img.fahrzeug-symbol { height: 2.4rem; width: auto; float: left; margin: 0.1rem 0.8rem 0.2rem 0; }
     /* Umflossen wird nur, wo Platz dafür ist: auf dem Telefon steht das
        Fahrzeugsymbol über den Feldern statt neben ihnen. */
@@ -4482,7 +4435,7 @@
       /* Die 112 % heben die ganze Leiter; die beiden kleinsten Grade bekommen
          zusätzlich je einen Schritt, weil sie draußen zuerst wegbrechen —
          gesperrte Versalzeilen und Nebentext stehen dann bei 16 bzw. 17 px. */
-      --t-xs: 0.875rem;
+      --t-xs: 0.9375rem;
       --t-s:  0.9375rem;
       /* Draußen tritt nichts zurück — auch die Quittung nicht: das blasse
          --gut-fond verschwände auf weißem Grund in der Sonne. */
@@ -6340,6 +6293,166 @@
     /* Die Gruppe trägt zwei Schalter mit Erklärsatz: über die volle Breite
        statt in eine 9rem-Spalte. */
     .fuss-gruppe.bildschirm-datenschutz { grid-column: 1 / -1; }
+    /* ===== Bühne: Einheit und Stärke randlos in der Kennfarbe =====
+       Übersicht (.buehne) und „Weitermachen" auf der Startseite
+       (.buehne-start). Maße auf dem 8-px-Raster.
+
+       Licht: Es wird nie heller als --org-akzent-hell; der Ton ist gegen Weiß
+       auf 4,5:1 gerechnet (org-farben.ts), also trägt weiße Schrift bei jeder
+       Organisation. Zur Tiefe hin wird nur abgedunkelt.
+       Glas: nur, wo wirklich etwas dahinter liegt (Tafel über dem Zeichen,
+       Fußleiste über dem Inhalt). Feld und Nacht setzen beides auf deckende
+       Flächen zurück. */
+    :root {
+      --buehne-licht: var(--org-akzent-hell, #1d3d8f);
+      --buehne-grund: var(--org-akzent, #12275e);
+      --buehne-tief:  color-mix(in srgb, var(--buehne-grund) 62%, #000);
+      --buehne-bild:  radial-gradient(ellipse 48% 56% at 78% 48%, var(--buehne-licht), transparent),
+                      linear-gradient(180deg, var(--buehne-grund), var(--buehne-tief));
+      --buehne-text:  #ffffff;
+      --buehne-knopf: #ffffff;
+      --buehne-knopf-text: var(--buehne-grund);
+      --glas-tafel:   color-mix(in srgb, var(--buehne-tief) 64%, transparent);
+      --glas-kante:   rgba(255, 255, 255, 0.28);
+      --glas-leiste:  color-mix(in srgb, var(--flaeche) 80%, transparent);
+      --glas-filter:  blur(16px) saturate(1.4);
+    }
+    .dunkel-modus {
+      --buehne-licht: var(--org-kopf-dunkel, #1d3d8f);
+      --buehne-grund: var(--org-kopf-dunkel, var(--org-akzent, #12275e));
+      --buehne-tief:  color-mix(in srgb, var(--buehne-grund) 40%, #0f1116);
+    }
+    .feld-modus {
+      --buehne-grund: var(--org-kopf-feld, var(--org-akzent, #12275e));
+      --buehne-bild: none; --glas-tafel: transparent; --glas-kante: #ffffff;
+      --glas-leiste: var(--flaeche); --glas-filter: none;
+    }
+    .nacht-modus {
+      --buehne-grund: var(--flaeche-2); --buehne-bild: none;
+      --buehne-text: #d9cdb6; --buehne-knopf: #a8791a; --buehne-knopf-text: #100d07;
+      --glas-tafel: transparent; --glas-kante: #746a51;
+      --glas-leiste: var(--flaeche); --glas-filter: none;
+    }
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      :root:root { --glas-tafel: var(--buehne-tief); --glas-leiste: var(--flaeche); --glas-filter: none; }
+    }
+    #app { overflow-x: clip; }
+    .buehne {
+      position: relative; isolation: isolate; color: var(--buehne-text);
+      margin: 0 0 24px; padding: 32px 0;
+    }
+    /* Randlos aus der Inhaltsspalte heraus; #app beschneidet, was die
+       Rollleiste an 100vw zu viel lässt. */
+    .buehne::before {
+      content: ""; position: absolute; z-index: -2; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+      background-color: var(--buehne-grund); background-image: var(--buehne-bild);
+    }
+    /* Rollen-Token für alles, was auf der Bühne steht: Schrift, Rahmen und
+       Knöpfe rechnen hier gegen die Kennfarbe statt gegen Papier. */
+    .buehne > * {
+      --text: var(--buehne-text); --text-2: var(--buehne-text); --text-3: var(--buehne-text);
+      --warn-text: var(--buehne-text); --alarm: var(--buehne-text);
+      --akzent: var(--buehne-knopf); --akzent-hell: var(--buehne-knopf); --auf-akzent: var(--buehne-knopf-text);
+      --flaeche: transparent; --linie: var(--glas-kante); --linie-stark: var(--buehne-text);
+    }
+    .buehne h2 { color: var(--buehne-text); }
+    .buehne button:focus-visible { outline-color: var(--buehne-text); }
+    .buehne .buehne-titel { font-size: var(--t-m); font-weight: 400; letter-spacing: 0; margin: 0 0 16px; }
+    .buehne-kopf { display: flex; align-items: flex-start; gap: 24px; }
+    .buehne-kopf > div { min-width: 0; flex: 1 1 auto; }
+    .buehne-kopf img.einheit-avatar { height: 64px; background: #fff; padding: 4px; }
+    .buehne-kopf .einheit-name { margin: 0; font-size: min(var(--t-xl), 32px); font-weight: 700; line-height: 1.3; hyphens: auto; letter-spacing: -0.015em; }
+    .buehne-kopf .einheit-staerke { margin: 16px 0 0; display: flex; flex-direction: column; gap: 16px; font-size: var(--t-s); }
+
+    /* Die eine Zahl: Gesamt am kräftigsten, die Teile leichter daneben. */
+    .staerke-figur {
+      display: inline-flex; align-items: flex-start; column-gap: 24px; max-width: 100%;
+      /* --ziffern (staerke-figur.tsx): Je mehr Ziffern, desto kleiner der Grad;
+         „12 / 34 / 156 // 202" bricht nicht um und läuft nicht aus dem Bild. */
+      font-size: min(80px, (min(100vw, 960px) - 176px) / (var(--ziffern) * 0.62 + 3)); line-height: 1; font-weight: 400;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    }
+    .staerke-figur > i { font-style: normal; font-weight: 300; margin-inline: -4px; }
+    .staerke-figur > span { position: relative; padding-bottom: 24px; }
+    .staerke-figur > .gesamt { font-weight: 800; }
+    .staerke-figur > span::after {
+      content: attr(data-name); position: absolute; left: 0; bottom: 0; white-space: nowrap;
+      font-size: var(--t-s); line-height: 1rem; font-weight: 400; letter-spacing: 0;
+    }
+    .staerke-figur > .gesamt::after { font-weight: 700; }
+
+    .buehne-zeichen {
+      position: absolute; z-index: -1; right: 0; top: 50%; height: 352px; transform: translateY(-56%);
+      opacity: 0.14; filter: grayscale(1) brightness(1.6); pointer-events: none;
+    }
+    .buehne-tafel {
+      display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 32px 0 0; padding: 16px 24px;
+      background: var(--glas-tafel); border: 1px solid var(--glas-kante);
+      -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
+    }
+    .buehne-tafel > div { flex: 0 1 auto; min-width: 0; }
+    .buehne-tafel > .breit { flex: 1 1 20rem; }
+    .buehne-tafel dt { font-size: var(--t-s); line-height: 1.5rem; }
+    .buehne-tafel dd { margin: 0; font-weight: 700; line-height: 1.5rem; overflow-wrap: anywhere; }
+    .buehne-aktionen { margin-top: 24px; }
+    .buehne-aktionen .uebersicht-aktionen { display: flex; flex-wrap: wrap; gap: 16px; }
+    .buehne-aktionen .uebersicht-aktionen .neben-aktionen { margin: 0; padding: 0; border: 0; gap: 16px; }
+    :is(.feld-modus, .nacht-modus) .buehne-zeichen { display: none; }
+
+    /* Kopfbalken und Bühne sind eine Fläche: die harte Unterkante entfällt. */
+    .seiten-kopf:has(~ main .buehne) { border-bottom-color: transparent; }
+    :root:root main:has(.buehne) { padding-top: 0; }
+    main:has(.buehne) > :is(.warnung, .fehler):first-child { margin-top: 16px; }
+    main .karte.buehne-folge { padding-block: 16px; }
+    .buehne-folge > :first-child { margin-top: 0; }
+    .buehne-folge > :last-child { margin-bottom: 0; }
+
+    /* Startseite: der offene Bogen steht auf derselben Bühne. */
+    .buehne-start { padding: 24px 0 32px; }
+    .buehne-start .start-titel.start-weiter { font-size: var(--t-m); font-weight: 400; letter-spacing: 0; margin: 0 0 16px; }
+    .buehne-start > .entwurf-karte { max-width: none; border: 0; padding: 0; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+    .buehne-start img.einheit-avatar.gross { height: 64px; background: #fff; padding: 4px; }
+    .buehne-start .entwurf-text { gap: 0; }
+    .buehne-start .entwurf-text > strong { font-size: min(var(--t-xl), 32px); line-height: 1.3; hyphens: auto; letter-spacing: -0.015em; }
+    .buehne-start .entwurf-text .hinweis { line-height: 1.5rem; }
+    .buehne-start .staerke-figur { display: flex; margin: 16px 0; }
+    .buehne-start .entwurf-aktionen { align-self: flex-end; gap: 16px; }
+
+    @media (min-width: 48rem) {
+      main.ohne-nav .karte { padding: 24px; }
+    }
+    /* Abschnitt über Zeile: Am Telefon standen beide in 16 px fett. */
+    @media (min-width: 22.5rem) { html:not(.schrift-gross) .start > .start-abschnitt > .start-titel:not(.klein), html:not(.schrift-gross) .start > .start-titel:not(.klein) { font-size: min(var(--t-xl), 6.2vw); } }
+    @media (max-width: 40rem) {
+      .buehne { padding: 24px 0; }
+      .buehne-kopf { flex-wrap: wrap; gap: 16px; }
+      .buehne-kopf > div { display: contents; }
+      .buehne-kopf img.einheit-avatar { height: 48px; }
+      .buehne-kopf .einheit-name { flex: 1 1 0; min-width: 0; line-height: 1.2; align-self: center; }
+      .buehne-kopf .einheit-staerke { flex: 1 1 100%; margin: 0; }
+      .buehne-tafel > .breit { order: 1; flex-basis: 100%; }
+      .buehne-start .entwurf-text { display: contents; }
+      .buehne-start .entwurf-text > strong { flex: 1 1 0; min-width: 0; align-self: center; line-height: 1.2; }
+      .buehne-start .entwurf-text > .hinweis { flex: 1 1 100%; }
+      .buehne-start > .entwurf-karte { gap: 8px 16px; }
+      .buehne-start img.einheit-avatar.gross { height: 48px; }
+      .buehne-start .entwurf-aktionen { margin-top: 8px; }
+      .buehne-tafel { margin-top: 24px; padding: 16px; gap: 16px 24px; }
+      .buehne-zeichen { display: none; }
+      .staerke-figur { display: flex; justify-content: space-between; column-gap: 0; font-size: min(56px, (100vw - 40px) / (var(--ziffern) * 0.62 + 2.1)); }
+      .staerke-figur > i { margin-inline: 0; }
+      .staerke-figur > .gesamt::after { left: auto; right: 0; }
+      .staerke-figur > span::after { font-size: min(var(--t-s), 3.6vw); }
+      .buehne-aktionen .uebersicht-aktionen > .primaer { flex: 1 1 100%; min-height: 48px; }
+      .buehne-aktionen .uebersicht-aktionen .neben-aktionen { width: 100%; }
+      .buehne-aktionen .neben-aktionen > button { flex: 1 1 0; }
+    }
+    /* Die Fußleiste liegt über rollendem Inhalt: Er scheint gedämpft durch. */
+    html:not(.platform-ios):not(.platform-android) footer.nav.assistent-nav {
+      background: var(--glas-leiste); -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
+    }
+    @media print { .buehne { margin: 0; padding: 0; } .buehne-zeichen, .buehne::before { display: none !important; } .buehne-tafel { border: 0; padding: 0; } }
+    /* ===== Ende Bühne ===== */
   </style>
 </head>
 <body>

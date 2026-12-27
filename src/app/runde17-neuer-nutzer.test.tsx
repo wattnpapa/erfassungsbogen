@@ -125,8 +125,9 @@ describe("R17-N10 Zeitraum und Uhrzeit von Beginn und Ende", () => {
   // Seit Schema 11 trägt der Zeitraum eine Uhrzeit (vorbelegt 08:00–18:00) — „(Tage)" stimmt nicht mehr.
   it("die Übersicht schreibt „Zeitraum“ mit Uhrzeit und „Uhrzeit Beginn / Ende“", () => {
     render(<Uebersicht bogen={neuerBogen()} geheZu={() => {}} neu={() => {}} />);
-    expect(screen.getByText("Zeitraum")).toBeTruthy();
-    expect(screen.getByText(/, 08:00 – .*, 18:00$/)).toBeTruthy();
+    // Einmal auf der Bühne oben, einmal in der Karte „Einsatz" — überall dasselbe Wort.
+    expect(screen.getAllByText("Zeitraum")).toHaveLength(2);
+    expect(screen.getAllByText(/, 08:00 – .*, 18:00$/)).toHaveLength(2);
     expect(screen.getByText("Uhrzeit Beginn / Ende")).toBeTruthy();
   });
 });

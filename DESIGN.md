@@ -26,19 +26,19 @@ colors:
 typography:
   display:
     fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: "1.75rem"
+    fontSize: "2rem"
     fontWeight: 700
     lineHeight: 1.15
     letterSpacing: "-0.02em"
   headline:
     fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: "1.375rem"
+    fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.015em"
   title:
     fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontSize: "1rem"
     fontWeight: 700
     lineHeight: 1.5
   subtitle:
@@ -58,7 +58,7 @@ typography:
     lineHeight: 1.5
   label:
     fontFamily: "Archivo Variable, Archivo, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.5
   daten:
@@ -118,11 +118,11 @@ components:
 
 **Creative North Star: „Amtlich, aber wach"**
 
-Die Oberfläche ist ein Behördenformular, das digital wurde — und dabei wach geblieben ist. Kantig, verbindlich, papiernah: alles steht wie gedruckt, nichts schwebt, nichts glänzt. Zugleich ist jedes Detail auf den Einsatz draußen gerechnet: große Tippziele, harte Linien statt zarter Grautöne, drei ausdrücklich wählbare Anzeigemodi (Dunkel für den Dienstabend, Feld für pralle Sonne und Handschuhe, Nacht für die Dunkeladaption im Zelt). Die Stimmung: nüchtern, verbindlich, robust, unaufgeregt.
+Die Oberfläche ist ein Behördenformular, das digital wurde — und dabei wach geblieben ist. Kantig, verbindlich, papiernah: alles steht wie gedruckt. Eine Fläche je Ansicht darf auffallen: die Bühne mit der Stärke. Zugleich ist jedes Detail auf den Einsatz draußen gerechnet: große Tippziele, harte Linien statt zarter Grautöne, drei ausdrücklich wählbare Anzeigemodi (Dunkel für den Dienstabend, Feld für pralle Sonne und Handschuhe, Nacht für die Dunkeladaption im Zelt). Die Stimmung: nüchtern, verbindlich, robust, unaufgeregt.
 
 Technisch trägt das System eine einzige Token-Quelle (Inline-`<style>` in `index.html`): Rollen-Token (`--grund`, `--flaeche`, `--text`, `--linie`, `--akzent` …) statt Rohwerten in Komponenten. Die Anzeigemodi (`.feld-modus`, `.dunkel-modus`, `.nacht-modus`) und die Plattform-Layer (`.platform-ios`, `.platform-android` mit eigenen `--ios-*`/`--md-*`-Paletten) belegen dieselben Token neu, statt Komponenten zu überschreiben. Die Kennfarbe der Organisation (`org-farben.ts`) wird als `--org-akzent*` auf `<html>` gesetzt und färbt Kopfbalken und Primäraktionen; ohne offenen Bogen greift das THW-Blau.
 
-Bewusste Abgrenzung (bestätigt): keine Consumer-App-Ästhetik — keine schwebenden Kacheln, keine Verläufe, keine runden Ecken, keine verspielten Illustrationen.
+Bewusste Abgrenzung (bestätigt): keine Consumer-App-Ästhetik — keine schwebenden Kacheln, keine runden Ecken, keine verspielten Illustrationen. Licht und Glas gibt es nur auf der Bühne und an der Fußleiste (Bühnen-Regel), nie auf Karten, Knöpfen oder Eingaben.
 
 **Key Characteristics:**
 - Rechteckig und kantenbetont — Behördenformular, nicht App-Kachel (Radius überall 0)
@@ -190,41 +190,44 @@ Dasselbe gilt für die Kopfbalken anderer Organisationen als des THW: Weiß auf 
 
 ### Hierarchy
 
-Sechs Grade (`--t-xs` … `--t-2xl`) plus die Zählwert-Figur. Der Fließtext steht auf 1rem: 0.9375rem war am Schreibtisch elegant und in der maßgeblichen Nutzungssituation zu klein — der Feld-Modus musste die ganze Seite auf 112 % heben, nur um wieder auf ein normales Lesemaß zu kommen.
+Vier Grade (14, 16, 24, 32 px) plus die Zählwert-Figur. Die sechs Rollennamen `--t-xs` … `--t-2xl` zeigen darauf: `xs` und `s` auf 14, `m` und `l` auf 16 px. Was denselben Grad trägt, unterscheidet sich im Gewicht. Der Fließtext steht auf 1rem: 0.9375rem war am Schreibtisch elegant und in der maßgeblichen Nutzungssituation zu klein — der Feld-Modus musste die ganze Seite auf 112 % heben, nur um wieder auf ein normales Lesemaß zu kommen.
 
-- **Display** (700, 1.75rem/`--t-2xl`, lh 1.15, ls −0.02em): `h1`, eine je Ansicht; `text-wrap: balance`. Auf der Startseite `clamp(--t-xl, 4vw, --t-2xl)`.
-- **Headline** (700, 1.375rem/`--t-xl`, lh 1.2, ls −0.015em): `h2`-Abschnittsüberschriften, ohne Linie, ohne Farbe.
-- **Title** (700, 1.125rem/`--t-l`): `h3`-Gruppentitel innerhalb von Karten. Auch der Eintragstitel (`.einheit-name`) und die Einleitung der Startseite stehen hier.
+- **Display** (700, 2rem/`--t-2xl`, lh 1.15, ls −0.02em): `h1`, eine je Ansicht; `text-wrap: balance`. Auf der Startseite `clamp(--t-xl, 4vw, --t-2xl)`.
+- **Headline** (700, 1.5rem/`--t-xl`, lh 1.2, ls −0.015em): `h2`-Abschnittsüberschriften, ohne Linie, ohne Farbe.
+- **Title** (700, 1rem/`--t-l`): `h3`-Gruppentitel innerhalb von Karten. Auch der Eintragstitel (`.einheit-name`) und die Einleitung der Startseite stehen hier.
 - **Subtitle** (700, 1rem/`--t-m`): `h4` — die Untergliederung in Aufteilen-Feld, Bogen-Details und Diff-Block.
 - **Body** (400, 1rem/`--t-m`, lh 1.5): Fließtext und alle Eingaben; Einleitungen max. 48ch.
 - **Nebentext** (400, 0.875rem/`--t-s`, Farbe `--text-2`): Nebenzeilen, Tabellen, Fußzeile, `h5`.
-- **Label** (600, 0.8125rem/`--t-xs`, Farbe `--text-2`): Feldbeschriftungen (`label.feld`) — halbfett und dunkel statt hellgrau, damit der Feldname draußen so sicher lesbar ist wie sein Inhalt.
-- **Versalzeile** (Mono, 700, 0.8125rem/`--t-xs`, ls 0.1em, uppercase, `--text-2`): Spaltenköpfe der Übersichtstabelle, die Beschriftungen unter den Stärkezahlen, die Fußzeilen-Gruppentitel — überall dieselbe Meldevordruck-Anmutung.
+- **Label** (600, 0.875rem/`--t-xs`, Farbe `--text-2`): Feldbeschriftungen (`label.feld`) — halbfett und dunkel statt hellgrau, damit der Feldname draußen so sicher lesbar ist wie sein Inhalt.
+- **Versalzeile** (Mono, 700, 0.875rem/`--t-xs`, ls 0.1em, uppercase, `--text-2`): Spaltenköpfe der Übersichtstabelle, die Beschriftungen unter den Stärkezahlen, die Fußzeilen-Gruppentitel — überall dieselbe Meldevordruck-Anmutung.
 - **Daten** (Mono, 1rem): Kennzeichen, Funkrufnamen, alles Tabellarische.
-- **Zählwert** (Mono, 700, 2rem/`--t-zahl`, lh 1.05, ls −0.02em, tabular-nums): die Stärke.
+- **Zählwert** (Mono, 700, 2rem/`--t-zahl`, lh 1.05, ls −0.02em, tabular-nums): die Stärke in Leisten und Tabellen.
+- **Stärke-Figur** (`.staerke-figur`, Archivo, tabular-nums, höchstens 80 px, am Telefon höchstens 56 px): die Stärke auf der Bühne. Gesamt in 800, die Teile in 400, unter jeder Zahl ihr Name. Der Grad folgt der Ziffernzahl (`--ziffern`), damit „12 / 34 / 156 // 202“ auf 320 px in eine Zeile passt.
 
 ### Named Rules
 **Die Gewichts-Regel.** Hierarchie trägt Gewicht, nicht Farbe. Farbige Überschriften sind verboten; die Kennfarbe bleibt Aktionen vorbehalten. (Betraf zuletzt `h4` in Aufteilen-Feld, Bogen-Details und Diff-Block sowie die QR-Teil-Beschriftung — alle jetzt in Textfarbe.)
 
-**Die Zählwert-Regel.** Die Stärke ist die eine Zahl, wegen der der Bogen gelesen wird. Sie steht überall in `--t-zahl`, dicktengleich, fett — in der Gesamtübersicht wie in der Stärke-Leiste der Einsatz-Sammlung. Zwei Grade für dieselbe Auskunft lesen sich als zwei verschiedene Auskünfte.
+**Die Zählwert-Regel.** Die Stärke ist die eine Zahl, wegen der der Bogen gelesen wird. Auf der Bühne (Gesamtübersicht und „Weitermachen“) steht sie als Stärke-Figur und ist das Größte im Bild; in Leisten und Tabellen steht sie in `--t-zahl`, dicktengleich, fett.
 
-Die Angabe bricht nie um: `0 / 2 / 6 / 8` ist eine Auskunft, kein Satz. Wird es eng, gibt in dieser Reihenfolge nach — erst die Zeile (unter 30rem bekommt der Textblock die volle Kartenbreite, das taktische Zeichen rückt darüber), dann das Token (`--t-zahl` eine Stufe zurück), zuletzt unter 22rem der Grad selbst über `min(var(--t-zahl), 6.5vw)`. Nie die Zahl.
+Die Angabe bricht nie um: `0 / 2 / 6 / 8` ist eine Auskunft, kein Satz. Wird es eng, gibt der Schriftgrad nach. Nie die Zahl.
 
 **Die Ein-Leiter-Regel.** Kein Bauteil setzt einen eigenen Schriftgrad. Jede Größe kommt aus `--t-*`; braucht eine Rolle wirklich einen neuen Grad, wird er als Token angelegt und hier eingetragen. Zwischenwerte wie 0.78rem, 0.88rem oder 0.92rem sehen im Einzelfall richtig aus und ergeben über eine Ansicht hinweg eine Leiter ohne Stufen — und sie entziehen sich der Feld-Modus-Korrektur.
 
-**Die Feld-Modus-Schrift-Regel.** Der Feld-Modus hebt die Grundschrift auf 112 % und zusätzlich die beiden kleinsten Grade um je einen Schritt (`--t-xs` → 0.875rem, `--t-s` → 0.9375rem), weil sie draußen zuerst wegbrechen; nichts läuft dort über Opacity oder Grauwerte zurück.
+**Die Feld-Modus-Schrift-Regel.** Der Feld-Modus hebt die Grundschrift auf 112 % und zusätzlich den kleinsten Grad (`--t-xs` und `--t-s` → 0.9375rem), weil er draußen zuerst wegbricht; nichts läuft dort über Opacity oder Grauwerte zurück.
 
 **Die Dunkel-Ausgleichs-Regel.** Helle Schrift auf dunklem Grund läuft optisch zu. Dunkel- und Nacht-Modus gleichen das auf derselben Leiter aus — 0.006em Sperrung und lh 1.55 —, statt einen zweiten Satz Grade zu erfinden.
 
 ## Layout
 
-Eine zentrierte Inhaltsspalte (`main`, max-width 60rem, Padding `--r-5`/`--r-4`, unten 6rem Freiraum für die fixe Schritt-Navigation). Formulare als umbruchfähige Zeilen (`.zeile`: Flex, `gap 0.8rem`, `flex-wrap`; Felder `flex: 1 1 10rem`, schmale Felder `0 1 7rem`) — das Layout trägt sich vom Telefon bis zum Desktop überwiegend aus dem Umbruch selbst. Startseite linksbündig: ein Satzspiegel mit fester linker Kante wirkt verbindlicher als die zentrierte Mittelachse. Sie ist eine Spalte (44rem) aus Abschnitten in fester Reihenfolge: „Weitermachen" (`.entwurf-karte`), „Neuen Bogen beginnen" (`.start-liste`, Vorlagen und leerer Bogen als Zeilen), „Vorhandenen Bogen übernehmen" (`.start-kacheln`, drei gleiche Kacheln), das Band zur Meldekopf-App (`.meldekopf-band`) und „Einrichten und Vorrat" (`.start-faecher`, zugeklappt je eine Zeile mit Stand). Solange die Fächer zugeklappt sind, ist auf der ganzen Seite genau ein Bedienelement gefüllt (`.primaer`): „Fortsetzen" bei offenem Bogen, sonst die Standard-Vorlage, sonst „Neuen Bogen erstellen". Nebenwege wie „Bogen schließen" und „Zuletzt geschlossenen Bogen zurückholen" sind unterstrichene Textknöpfe.
+Eine zentrierte Inhaltsspalte (`main`, max-width 60rem, Padding `--r-5`/`--r-4`, unten 6rem Freiraum für die fixe Schritt-Navigation). Formulare als umbruchfähige Zeilen (`.zeile`: Flex, `gap 0.8rem`, `flex-wrap`; Felder `flex: 1 1 10rem`, schmale Felder `0 1 7rem`) — das Layout trägt sich vom Telefon bis zum Desktop überwiegend aus dem Umbruch selbst. Startseite linksbündig: ein Satzspiegel mit fester linker Kante wirkt verbindlicher als die zentrierte Mittelachse. Sie ist eine Spalte (44rem) aus Abschnitten in fester Reihenfolge: „Weitermachen" (`.buehne-start` mit `.entwurf-karte`, randlos), „Neuen Bogen beginnen" (`.start-liste`, Vorlagen und leerer Bogen als Zeilen), „Vorhandenen Bogen übernehmen" (`.start-kacheln`, drei gleiche Kacheln), das Band zur Meldekopf-App (`.meldekopf-band`) und „Einrichten und Vorrat" (`.start-faecher`, zugeklappt je eine Zeile mit Stand). Solange die Fächer zugeklappt sind, ist auf der ganzen Seite genau ein Bedienelement gefüllt (`.primaer`): „Fortsetzen" bei offenem Bogen, sonst die Standard-Vorlage, sonst „Neuen Bogen erstellen". Nebenwege wie „Bogen schließen" und „Zuletzt geschlossenen Bogen zurückholen" sind unterstrichene Textknöpfe.
 
 Der Rhythmus kommt aus der `--r-1`…`--r-6`-Skala (0.25–2rem), und er ist gestaffelt: eng innerhalb einer Gruppe, `--r-4` zwischen Karten, `--r-6` als Absatz zwischen zwei Zwecken. Karten sind nicht automatisch je eine Reihe — zwei knappe Karten paaren sich ab 48rem zu einem Block (`.karten-paar`), statt halbleer über die volle Breite zu laufen. Tippziele: Grundmaß `--ziel-basis` (2.75rem = 44 px, die Fingergröße von HIG und Material), plus globaler Zuschlag `--ziel` (0 im Standard, 0.25rem im Feld-Modus → 48-px-Ziele; Stepper-Knöpfe dort 3.75rem).
 
 Vier benannte Umbruchpunkte, jeder an einer Inhaltsgrenze statt an einer Gerätebreite: **30rem** (Knopfreihen werden zur Spalte voller Breite, die Stärke-Leiste auf zwei Spalten), **40rem** (rollbare Tabellen laufen bis an die Kartenkante), **48rem** (Kartenpaarung), **540px** (Aktionsgruppen in Kartenköpfen brechen linksbündig um).
 
 ### Named Rules
+
+**Die Raster-Regel.** Neue Maße liegen auf dem 8-px-Raster (8, 16, 24, 32, 48), die Bühne durchgehend. 4 und 12 px (`--r-1`, `--r-3`) sind die Halbschritte für den Abstand innerhalb einer Gruppe und zwischen zwei Tippzielen.
 
 **Die Absatz-Regel.** Gleichmäßig gestapelte Karten sind keine Gliederung. Ein Wechsel des Zwecks bekommt einen doppelten Kartenabstand (`--r-6`) als sichtbaren Absatz — in der Übersicht genau einen: dort, wo das Nachlesen aufhört und das Weitergeben anfängt. Weißraum trägt die Struktur, keine Trennlinie und kein Kasten.
 
@@ -263,6 +266,8 @@ Zwei Nebensätze dazu, weil sie beim Nachbauen fehlen:
 ## Elevation & Depth
 
 Flach im Stand: Karten und Knöpfe liegen schattenlos auf dem Grund, getrennt durch 1-px-Rahmen und Weißraum — nicht über abgerundete, schwebende Kacheln. Schatten existieren ausschließlich strukturell an Überlagerungen, die wirklich über dem Inhalt schweben.
+
+**Die Bühnen-Regel.** Je Ansicht gibt es höchstens eine Bühne (`.buehne`): randlos in der Kennfarbe, ohne Kante an den Kopfbalken angeschlossen, mit Einheit, Stärke, Eckdaten und der primären Aktion. Das Licht wird nie heller als `--org-akzent-hell`, das gegen Weiß auf 4,5:1 gerechnet ist, und dunkelt sonst nur ab; Schrift steht dort in `--buehne-text`, nie in einem Zwischenton. Glas (`--glas-*`) liegt nur, wo etwas dahinter ist: die Tafel über dem großen taktischen Zeichen (am Telefon entfällt das Zeichen, die Tafel liegt nur über dem Licht), die Fußleiste des Assistenten über rollendem Inhalt. In Feld und Nacht, bei „Transparenz reduzieren“ und bei erhöhtem Kontrast sind Tafel und Leiste deckend; Feld und Nacht haben auch kein Licht und kein großes Zeichen. Das Glas ruht, es wird nie animiert (Feldgeräte-Regel).
 
 ### Shadow Vocabulary
 - **Vorschlagsliste** (`box-shadow: 0 4px 12px rgba(0,0,0,0.15)`): Autocomplete-Dropdown über dem Formular.
@@ -307,7 +312,7 @@ Komponenten-Gefühl (bestätigt): **robust und werkzeughaft — gebaut für Hand
 - **Internal Padding:** `--r-4`, Stapelabstand `--r-4`.
 
 ### Navigation (Seitenkopf)
-- Kopfbalken in der Kennfarbe (`--kopf-fond`), weiße Schrift, harte 4-px-Unterkante als dunklerer Schatten der Kennfarbe; Schrittleiste darin mit 3-px-Unterstrich (`--kopf-strich`) am aktiven Schritt.
+- Kopfbalken in der Kennfarbe (`--kopf-fond`), weiße Schrift, harte 4-px-Unterkante als dunklerer Schatten der Kennfarbe (entfällt, wo die Bühne anschließt); Schrittleiste darin mit 3-px-Unterstrich (`--kopf-strich`) am aktiven Schritt.
 - Eigene `--kopf-*`-Token, damit iOS/Android ihn ohne Spezifitäts-Wettrennen auf ihre Systemkopfzeile zurücksetzen können und der Nacht-Modus ihn abdunkeln kann (nachts bleibt der Balken dunkel — eine vollflächige Kennfarbe wäre die hellste Stelle im Bild).
 - Im Assistenten teilen sich Rücksprung („‹ Startseite") und Anzeige-Umschalter die erste Zeile (`.kopf-oberzeile`); darunter Zeichen, Titel und — in der Meldekopf-Schnellerfassung — die Modus-Marke, dann der Speicherstand, unten die Schrittleiste als Reiterzeile.
 - **Der Platzhaushalt des Kopfes ist Teil seiner Gestaltung.** Gemessen im Telefon-Viewport (360 × 640) belegte der Assistenten-Kopf 330 px im Standard- und 390 px im Feld-Modus: sichtbar blieben die Schrittüberschrift und eine Optionszeile, jede Eingabe begann mit Scrollen — im Modus, der „Feld" heißt. Unter 30rem wird er deshalb schmal gesetzt statt gekürzt (kleineres Zeichen, Titel einzeilig, engere Reiter; 254 bzw. 353 px). Alle sechs Schrittnamen bleiben lesbar: eine waagerecht rollende Reiterzeile hätte mehr gespart und dafür Schritt 5 und 6 versteckt — wer den Assistenten selten benutzt, findet dann die Übersicht nicht mehr.
@@ -371,7 +376,7 @@ Auch die entfernte Meldung geht sichtbar ab (`.einheit-zeile.geht`) — dort wie
 - **Do** Trefferflächen über `calc(… + var(--ziel))` bauen, damit der Feld-Modus sie automatisch auf 48px zieht (Zielmaß-Regel).
 - **Do** aus der Kennfarbe abgeleitete Töne rechnen lassen (`orgAkzentPalette()`), nicht als Helligkeitsschritt schätzen (Kennfarben-Kontrast-Regel).
 - **Do** Fokus sichtbar und einheitlich halten: `outline: var(--fokus) solid var(--akzent)`.
-- **Do** Daten (Stärken, Kennzeichen) in `--schrift-daten` (Monospace) setzen.
+- **Do** Daten (Stärken in Tabellen, Kennzeichen) in `--schrift-daten` (Monospace) setzen.
 - **Do** die Kennfarbe der Organisation über `wendeOrgAkzentAn()` (org-farben.ts) beziehen — nie eine Org-Farbe hart in CSS schreiben.
 - **Do** Abstände nach Bedeutung staffeln: eng innerhalb einer Gruppe, `--r-4` zwischen Karten, `--r-6` als Absatz zwischen Zwecken (Absatz-Regel).
 - **Do** knappe Karten paaren, statt sie halbleer über die volle Breite laufen zu lassen (`.karten-paar` ab 48rem).
@@ -381,12 +386,12 @@ Auch die entfernte Meldung geht sichtbar ab (`.einheit-zeile.geht`) — dort wie
 - **Don't** Schatten an ruhende Flächen hängen; Schatten nur an Dropdown/Dialog (Flach-im-Stand-Regel).
 - **Don't** `prefers-color-scheme` auswerten — die Modi schalten ausschließlich über den Schalter und die `<html>`-Klasse (bestätigt: ein halb angewandtes Dunkel ist im Einsatz schlimmer als eine helle Oberfläche).
 - **Don't** Text über Opacity oder helle Grauwerte zurücktreten lassen, wo der Feld-Modus greift — dort gilt: nichts tritt zurück.
-- **Don't** Verläufe, schwebende Kacheln, runde Ecken oder verspielte Illustrationen einführen (bestätigte Anti-Referenz: Consumer-App-Ästhetik).
+- **Don't** Verläufe oder Glas außerhalb der Bühnen-Regel, schwebende Kacheln, runde Ecken oder verspielte Illustrationen einführen (bestätigte Anti-Referenz: Consumer-App-Ästhetik).
 - **Don't** eine Fläche animieren, ohne benennen zu können, welche Auskunft ohne die Bewegung fehlte (Auskunfts-Regel) — und nichts animieren, was das Layout neu rechnet oder Blur/Filter/Schatten braucht (Feldgeräte-Regel).
 - **Don't** eine Löschung oder Zustandsänderung von einer Animation abhängig machen — läuft sie nicht, muss der direkte Weg greifen.
 - **Don't** Schrift vom CDN laden — Archivo liegt im Bundle und muss offline verfügbar bleiben (PWA-Precache).
 - **Don't** in Spaltenrichtung `flex-wrap: wrap` mit einem Kind auf `flex-basis: 100%` kombinieren — der Umbruch geht dann in eine ZWEITE SPALTE und die Knöpfe laufen aus der Karte heraus. Regeln mit voller Hauptachsen-Basis gehören in eine `min-width`-Abfrage.
-- **Don't** dieselbe Zahl in zwei Größen setzen: die Stärke trägt überall die dicktengleiche Zählwert-Figur (Übersicht wie Einsatz-Sammlung).
+- **Don't** dieselbe Zahl in zwei Größen setzen: die Stärke trägt auf der Bühne die Stärke-Figur, in Leisten und Tabellen die Zählwert-Figur.
 - **Don't** einen Schriftgrad direkt in ein Bauteil schreiben (0.9rem, 0.92rem, 0.6rem …) — nur `var(--t-*)`. Zwischenwerte entziehen sich der Feld-Modus-Korrektur und ergeben über eine Ansicht hinweg eine Leiter ohne Stufen (Ein-Leiter-Regel).
 - **Don't** Text über `opacity` zurücknehmen — dafür gibt es `--text-2`. Opacity trifft auch den Feld-Modus, in dem ausdrücklich nichts zurücktritt. (Ausgenommen: deaktivierte Knöpfe und durchgestrichene Einträge, die als Ganzes zurückgestellt sind.)
 - **Don't** eine Stärkeangabe umbrechen lassen — `0 / 2 / 6 // 8` ist eine Angabe, kein Satz (Gesamtstärke mit `//` abgesetzt, wie in PRODUCT.md). Wird es eng, gibt die Zeile nach oder der Grad rückt eine Stufe zurück, nie die Zahl selbst.

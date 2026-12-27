@@ -102,8 +102,8 @@ describe("nichts Unumbrechbares breiter als die Karte (R2-M1)", () => {
     expect(wert("body", "overflow-wrap")).toBe("break-word");
   });
 
-  it("die Stärke „0 / 2 / 6 / 8“ darf als letzte Rettung umbrechen", () => {
-    expect(wert(".einheit-kopf.leitzeile .einheit-staerke strong", "white-space")).toBeUndefined();
+  it("die Stärke folgt Fensterbreite und Ziffernzahl, nicht der Systemschrift", () => {
+    expect(wert(".staerke-figur", "font-size")).toMatch(/^min\(80px, \(min\(100vw, 960px\) - 176px\) \/ \(var\(--ziffern\)/);
   });
 
   it("das Vorschlagsfeld in der Chip-Zeile nimmt die Kartenbreite an", () => {

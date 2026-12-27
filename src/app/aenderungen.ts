@@ -22,7 +22,7 @@ export interface Aenderung {
  */
 export const MONATE: Readonly<Record<string, string>> = {
   "2026-12":
-    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto, Scan oder einer PDF einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile der App und auf allen Themenseiten steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar. Die Startseite ist neu geordnet: weitermachen, neu beginnen, einen vorhandenen Bogen übernehmen, darunter Meldekopf-App und Einrichten.",
+    "Ausgefüllte Bögen auf Papier lassen sich aus einem Foto, Scan oder einer PDF einlesen, auch ohne QR-Code und ohne Internet. In der Fußzeile der App und auf allen Themenseiten steht ein „Buy me a coffee“-Knopf, über den man das Projekt freiwillig unterstützen kann, und die Schalter zum Datenschutz am Bildschirm sind wieder lesbar. Die Startseite ist neu geordnet: weitermachen, neu beginnen, einen vorhandenen Bogen übernehmen, darunter Meldekopf-App und Einrichten. In der Gesamtübersicht steht die Stärke groß an erster Stelle.",
   "2026-11":
     "Rückmeldungen aus der Erprobung (FAG THW, OV Chemnitz): Stärke als 0 / 2 / 9 // 11, PDF im Raster der THW-Word-Vorlage mit Logo der Organisation und gezeichneten Kästchen, Fachzug Logistik nach StAN mit einzeln meldbaren Trupps, Ladungsträger wie Abrollbehälter, Funkrufname als Erreichbarkeit, orange und graue Zeichen für Gerät von Partnern, Import ausgefüllter THW-Word-Bögen, eigener Bogen für Einzelpersonen wie Fachberater, ein Personalstamm aus der Excel- oder CSV-Liste der Dienststelle, Schutz vor Bildschirmfotos mit Namen und dieser Änderungsverlauf. Die Excel-Liste „Oldenburg“ entfällt. Die Einsatz-Sammlung für den Meldekopf ist jetzt eine eigene App (meldekopf.erfassungsbogen.app).",
   "2026-10":
@@ -36,6 +36,13 @@ export const MONATE: Readonly<Record<string, string>> = {
 };
 
 export const AENDERUNGEN: readonly Aenderung[] = [
+  {
+    datum: "2026-12-27",
+    punkte: [
+      "Die Gesamtübersicht beginnt mit der Stärke: Führer, Unterführer, Mannschaft und Gesamt stehen groß und einzeln beschriftet auf einer Fläche in der Farbe der Organisation, darunter Zeitraum, Ort und Zahl der Fahrzeuge, dann „Bogen übergeben…“. Auf der Startseite steht der offene Bogen genauso.",
+      "Die Oberfläche kommt mit vier Schriftgrößen aus statt mit sechs. Beschriftungen und Spaltenköpfe sind dadurch etwas größer. In den Ansichten „Feld“ und „Nacht“ bleiben alle Flächen einfarbig, ohne Durchscheinen und Farbverlauf.",
+    ],
+  },
   {
     datum: "2026-12-19",
     punkte: [

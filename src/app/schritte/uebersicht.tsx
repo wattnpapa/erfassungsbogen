@@ -42,6 +42,7 @@ import { debugAktiv } from "../debug-plattform";
 import { betriebsstoffText, mwdText, verpflegungBogenText } from "../auswertung";
 import { bogenCsvInhalt } from "../bogen-csv";
 import { qrGroessePosten, VIELE_TEILE } from "../qr-posten";
+import { StaerkeFigur } from "../staerke-figur";
 import { EinheitZeichen } from "../zeichen-bild";
 import {
   absenderLabel,
@@ -66,7 +67,6 @@ import {
   MWD_LEGENDE,
   STAERKE_LEGENDE,
   Vollstaendigkeit,
-  staerkeVorlesen,
 } from "./bausteine";
 import { zeichenfarbeText } from "@bos/meldekopf/darstellung";
 
@@ -554,12 +554,39 @@ export function Uebersicht(props: {
 
   return (
     <>
-      <section className="karte">
-        <div className="kopfzeile">
-          <h2>Gesamtübersicht</h2>
-          {/* Eine primäre Aktion, klar herausgehoben; die selteneren Wege
-              stehen als Nebenaktionen abgesetzt daneben, statt als vier
-              gleichrangige Knöpfe um den Blick zu konkurrieren. */}
+      {/* Die Bühne: randlos in der Kennfarbe, damit Einheit und Stärke die
+          erste Auskunft der Seite sind. Zeitraum, Ort und Fahrzeuge liegen als
+          Tafel darauf; Prüfung und Rückmeldungen folgen als Karte darunter. */}
+      <section className="buehne" aria-labelledby="uebersicht-titel">
+        <EinheitZeichen einheit={bogen.einheit} className="buehne-zeichen" alt="" aria-hidden="true" />
+        <h2 id="uebersicht-titel" className="buehne-titel">Gesamtübersicht</h2>
+        {/* Erst wer, dann wie es um den Bogen steht: das taktische Zeichen mit
+            Name und Stärke ist die Auskunft, wegen der die Ansicht geöffnet
+            wird — die Vollständigkeitsprüfung ist ihr Befund und steht danach. */}
+        <div className="buehne-kopf">
+          <EinheitZeichen einheit={bogen.einheit} className="einheit-avatar gross" alt={bogen.einheit.einzelperson ? "Taktisches Zeichen der Person" : "Taktisches Zeichen der Einheit"} />
+          <div>
+            <p className="einheit-name">
+              {orgLabel(org)}
+              {" · "}{vokabText(bogen.einheit.einheitsTyp, vokabularFuer(org, "einheitstyp"), "name") || (bogen.einheit.einzelperson ? "(Funktion offen)" : "(Einheitstyp offen)")}
+              {" · "}{einheitOrt(bogen.einheit) || "(Ort offen)"}
+            </p>
+            <p className="einheit-staerke">
+              <span>
+                <StaerkeFigur s={s} />
+                {/* R19-N14: Die Zahl stammt aus der Vorbelegung nach Einheitstyp, nicht aus einer Zählung. */}
+                {nurSollstaerke(bogen) && <span className="warnung-text"> · Vorschlag aus StAN, nicht erfasst</span>}
+              </span>
+              <span title={MWD_LEGENDE}>{mwdTitel}: {mwdAnzeige}</span>
+            </p>
+          </div>
+        </div>
+        <dl className="buehne-tafel">
+          <div><dt>Zeitraum</dt><dd>{zeitraumVonBis(bogen) || "nicht angegeben"}</dd></div>
+          <div className="breit"><dt>Ort / Auftrag</dt><dd>{bogen.einsatz.ortAuftrag || "nicht eingetragen"}</dd></div>
+          <div><dt>Fahrzeuge</dt><dd>{bogen.fahrzeuge.length}</dd></div>
+        </dl>
+        <div className="buehne-aktionen">
           <span className="uebersicht-aktionen">
             {props.vorlageBearbeitung ? (
               // Vorlagen-Bearbeitung: das Ziel ist die gespeicherte Vorlage,
@@ -587,6 +614,8 @@ export function Uebersicht(props: {
             </span>
           </span>
         </div>
+      </section>
+      <section className="karte buehne-folge">
         {fehler && <p className="fehler">{fehler}</p>}
         {uebungEmpfangen && !props.vorlageBearbeitung && (
           <p className="hinweis uebung-empfangen-hinweis">
@@ -623,32 +652,6 @@ export function Uebersicht(props: {
             )}
           </p>
         )}
-        {/* Erst wer, dann wie es um den Bogen steht: das taktische Zeichen mit
-            Name und Stärke ist die Auskunft, wegen der die Ansicht geöffnet
-            wird — die Vollständigkeitsprüfung ist ihr Befund und steht danach. */}
-        <div className="einheit-kopf leitzeile">
-          <EinheitZeichen einheit={bogen.einheit} className="einheit-avatar gross" alt={bogen.einheit.einzelperson ? "Taktisches Zeichen der Person" : "Taktisches Zeichen der Einheit"} />
-          <div>
-            <p className="einheit-name">
-              {orgLabel(org)}
-              {" · "}{vokabText(bogen.einheit.einheitsTyp, vokabularFuer(org, "einheitstyp"), "name") || (bogen.einheit.einzelperson ? "(Funktion offen)" : "(Einheitstyp offen)")}
-              {" · "}{einheitOrt(bogen.einheit) || "(Ort offen)"}
-            </p>
-            <p className="einheit-staerke">
-              <span>
-                Stärke{" "}
-                <strong title={STAERKE_LEGENDE} aria-label={`Stärke: ${staerkeVorlesen(s)}`}>
-                  {s.fuehrer} / {s.unterfuehrer} / {s.mannschaft} // {s.gesamt}
-                </strong>{" "}
-                {/* Kurzlegende sichtbar statt nur im Tooltip (R2-N9). */}
-                <span className="hinweis" aria-hidden="true">(F / UF / M // Ges)</span>
-                {/* R19-N14: Die Zahl stammt aus der Vorbelegung nach Einheitstyp, nicht aus einer Zählung. */}
-                {nurSollstaerke(bogen) && <span className="warnung-text"> · Vorschlag aus StAN, nicht erfasst</span>}
-              </span>
-              <span title={MWD_LEGENDE}>{mwdTitel}: {mwdAnzeige}</span>
-            </p>
-          </div>
-        </div>
         {/* Hat der Meldekopf den aktuellen Stand? (R2-W2) */}
         {(() => {
           const u = uebergabeText(bogen, props.uebergabe);

@@ -38,7 +38,8 @@ describe("R18-N11/N12 Übersicht im Assistenten", () => {
     expect(dt.nextElementSibling!.textContent).toContain("nicht eingetragen / nicht eingetragen");
     expect(dt.nextElementSibling!.textContent).toContain("(optional, nur für eigene Nachweise — Schritt 2)");
     expect(dt.nextElementSibling!.textContent).not.toContain("kommen nicht hierher zurück");
-    expect(screen.getByText("Ort / Auftrag").nextElementSibling!.textContent).toBe("nicht eingetragen");
+    // Bühne und Karte „Einsatz" nennen den fehlenden Ort gleich.
+    expect(screen.getAllByText("Ort / Auftrag").map((e) => e.nextElementSibling!.textContent)).toEqual(["nicht eingetragen", "nicht eingetragen"]);
     const zellen = [...document.querySelectorAll("table.uebersicht tbody tr")].map((tr) => (tr.children[2] as HTMLElement).textContent);
     expect(zellen).toContain("(offen)");
     expect(zellen).toContain("Beispiel, Anna");

@@ -107,6 +107,7 @@ import { datumZweistellig } from "./papierkorb-frist";
 import { UnlesbarHinweis } from "./unlesbar-hinweis";
 import { AnzeigeLeistenKnopf, AnzeigeSchalter } from "./anzeige-schalter";
 import { orgFarbe, wendeOrgAkzentAn } from "./org-farben";
+import { StaerkeFigur } from "./staerke-figur";
 import { EinheitZeichen } from "./zeichen-bild";
 import { Fusszeile, beispielboegenOeffnen } from "./fusszeile";
 import { MeldekopfWeg } from "./meldekopf-weg";
@@ -2407,8 +2408,10 @@ function AppInhalt() {
         {/* „Weiter, wo du warst": der Entwurf als Karte mit taktischem Zeichen,
             Kennfarbe der Organisation und Stärke — der häufigste Weg zurück in
             die Arbeit ist damit ein einziger Tipp. */}
-        {bogen && <h2 className="start-titel start-weiter">Weitermachen</h2>}
-        {bogen && (() => {
+        {bogen && (
+        <div className="buehne buehne-start">
+        <h2 className="start-titel start-weiter">Weitermachen</h2>
+        {(() => {
           const s = staerke(bogen);
           return (
             <section
@@ -2443,12 +2446,12 @@ function AppInhalt() {
                   {/* Nur Sollplätze aus der Vorbelegung: keine Meldung, die Zahl nennt sich so (R18-N7). */}
                   {nurSollstaerke(bogen)
                     ? `${s.gesamt} Sollplätze, noch ohne Namen`
-                    : `Stärke ${s.fuehrer} / ${s.unterfuehrer} / ${s.mannschaft} // ${s.gesamt} (F / UF / M // Ges)`}
+                    : <StaerkeFigur s={s} />}
                   {/* Mit ausgefallenem Speicher stand hier „gespeichert 21:01 Uhr"
                       für einen Stand, der nicht im Speicher liegt (Audit Runde 4,
                       R4-E5). */}
                   {!speicherFehler && !fenster.konflikt && gespeichertUm
-                    ? ` · gespeichert ${uhrzeitMitTag(gespeichertUm)} Uhr`
+                    ? `${nurSollstaerke(bogen) ? " · " : ""}gespeichert ${uhrzeitMitTag(gespeichertUm)} Uhr`
                     : ""}
                 </span>
                 {/* Was die App von selbst löscht, kündigt sie dort an, wo man den Bogen wieder aufnimmt:
@@ -2502,6 +2505,8 @@ function AppInhalt() {
             </section>
           );
         })()}
+        </div>
+        )}
         {/* Einträge, die die App nicht anzeigen kann (R7-N3, R7-E2). */}
         <UnlesbarHinweis />
         {beschaedigt && (
