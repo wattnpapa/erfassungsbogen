@@ -29,6 +29,18 @@ describe("Bühne", () => {
     }
   });
 
+  it("lässt Marken mit eigenem Grund ihre Schriftfarbe (Übungsmarke war weiß auf hellgelb)", () => {
+    const rollen = /\.buehne > \* \{([^}]*)\}/.exec(buehne)![1]!;
+    expect(rollen).not.toMatch(/--warn-text:/);
+    expect(buehne).toMatch(/\.buehne :is\([^)]*\.hinweis[^)]*\.warnung-text[^)]*\) \{ color: var\(--buehne-text\)/);
+  });
+
+  it("färbt Knöpfe auch in der iOS- und Android-Fassung aus der Bühne", () => {
+    const vor = ":is(.platform-ios, .platform-android) .buehne button";
+    expect(buehne).toContain(`${vor}:not(:disabled) { background-color: transparent; color: var(--buehne-text);`);
+    expect(buehne).toContain(`${vor}.primaer:not(:disabled) { background-color: var(--buehne-knopf); color: var(--buehne-knopf-text);`);
+  });
+
   it("ist in Feld und Nacht flach: kein Verlauf, kein Glas", () => {
     for (const modus of ["feld-modus", "nacht-modus"]) {
       const block = new RegExp(`\\.${modus} \\{([^}]*)\\}`).exec(buehne)![1]!;

@@ -42,6 +42,7 @@ export const AENDERUNGEN: readonly Aenderung[] = [
       "Die Gesamtübersicht beginnt mit der Stärke: Führer, Unterführer, Mannschaft und Gesamt stehen groß und einzeln beschriftet auf einer Fläche in der Farbe der Organisation, darunter Zeitraum, Ort und Zahl der Fahrzeuge, dann „Bogen übergeben…“. Auf der Startseite steht der offene Bogen genauso.",
       "Die Oberfläche kommt mit vier Schriftgrößen aus statt mit sechs. Beschriftungen und Spaltenköpfe sind dadurch etwas größer. In den Ansichten „Feld“ und „Nacht“ bleiben alle Flächen einfarbig, ohne Durchscheinen und Farbverlauf.",
       "Die Bilder der App auf den Themenseiten, in der Anleitung und in der Vorschau beim Installieren oder Teilen zeigen die heutige Oberfläche.",
+      "Die Marke „ÜBUNG“ am offenen Bogen auf der Startseite ist wieder lesbar. In der Android- und iOS-Fassung sind dort auch Stärke, Hinweise und Knöpfe wieder deutlich zu erkennen.",
     ],
   },
   {

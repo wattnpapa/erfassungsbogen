@@ -6351,11 +6351,19 @@
        Knöpfe rechnen hier gegen die Kennfarbe statt gegen Papier. */
     .buehne > * {
       --text: var(--buehne-text); --text-2: var(--buehne-text); --text-3: var(--buehne-text);
-      --warn-text: var(--buehne-text); --alarm: var(--buehne-text);
+      --alarm: var(--buehne-text);
       --akzent: var(--buehne-knopf); --akzent-hell: var(--buehne-knopf); --auf-akzent: var(--buehne-knopf-text);
       --flaeche: transparent; --linie: var(--glas-kante); --linie-stark: var(--buehne-text);
     }
-    .buehne h2 { color: var(--buehne-text); }
+    /* --warn-text bleibt stehen: Die Übungsmarke bringt ihren hellen Grund mit und braucht ihre eigene Schriftfarbe dazu. */
+    .buehne :is(h2, .hinweis, .warnung-text) { color: var(--buehne-text); }
+    @media (hover: hover) { .buehne button:not(.primaer):hover { color: var(--buehne-text); border-color: var(--buehne-text); } }
+    /* Sperranzeige: --flaeche ist hier durchsichtig, die Schrift nimmt deshalb den Grund. */
+    .buehne button[data-tipp-gesperrt="text"]::after { color: var(--buehne-grund); }
+    /* iOS und Android färben Knöpfe nach ihrer Systempalette, die gegen Papier gerechnet ist: Form bleibt, Farbe kommt von der Bühne. */
+    :is(.platform-ios, .platform-android) .buehne button:not(:disabled) { background-color: transparent; color: var(--buehne-text); box-shadow: inset 0 0 0 1px var(--buehne-text); }
+    :is(.platform-ios, .platform-android) .buehne button.primaer:not(:disabled) { background-color: var(--buehne-knopf); color: var(--buehne-knopf-text); box-shadow: none; }
+    :is(.platform-ios, .platform-android) .buehne :is(button.link, .entwurf-aktionen > button.gefahr):not(:disabled) { box-shadow: none; }
     .buehne button:focus-visible { outline-color: var(--buehne-text); }
     .buehne .buehne-titel { font-size: var(--t-m); font-weight: 400; letter-spacing: 0; margin: 0 0 16px; }
     .buehne-kopf { display: flex; align-items: flex-start; gap: 24px; }
